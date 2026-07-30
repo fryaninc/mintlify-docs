@@ -1,5 +1,5 @@
 ---
-title: "Supported AI Tools and Integration Protocols"
+title: "Supported AI Tools and Integration Protocols for OpenYida"
 sidebarTitle: "AI Tools"
 description: "OpenYida works with Claude Code, Cursor, VS Code, Wukong, and more via MCP, A2A, and Web Bridge protocols. Choose the right integration for your workflow."
 ---
@@ -10,17 +10,17 @@ OpenYida is designed to be AI-tool agnostic. It exposes a stable CLI interface a
 
 Every tool in the table below has full support for the complete OpenYida command set. "Full support" means the tool can create apps, build forms, generate and publish custom pages, configure workflows, and return live Yida URLs — all within its normal chat interface.
 
-| Tool | MCP Support | Notes |
+| Tool | Integration | Notes |
 |------|:-----------:|-------|
-| [Claude Code](https://claude.ai/code) | ✅ | Recommended for MCP setup; add `openyida mcp` to your MCP config |
-| [Cursor](https://cursor.com/) | ✅ | Add OpenYida as an MCP server in Cursor's MCP settings |
-| [VS Code](https://code.visualstudio.com/) (Copilot) | ✅ | Configure via VS Code's MCP server extension settings |
-| [Wukong](https://dingtalk.com/wukong) (悟空) | ✅ | Install via Skill Center — upload the `openyida-skills.zip` package |
-| [Aone Copilot](https://copilot.code.alibaba-inc.com) | ✅ | Full support; browser handoff enabled for published pages |
-| [OpenCode](https://opencode.ai) | ✅ | Full MCP support; browser handoff enabled |
-| [Qoder / QoderWork](https://qoder.com) | ✅ | Full support with in-app browser handoff after publish |
-| [Codex](https://openai.com/codex) | ✅ | Installs a local Codex plugin; type `@宜搭` or `@openyida` in the composer |
-| [MuleRun](https://mulerun.com) | ✅ | Full support |
+| [Claude Code](https://claude.ai/code) | MCP | Recommended for MCP setup; add `openyida mcp` to your MCP config |
+| [Cursor](https://cursor.com/) | MCP | Add OpenYida as an MCP server in Cursor's MCP settings |
+| [VS Code](https://code.visualstudio.com/) (Copilot) | MCP | Configure via VS Code's MCP server extension settings |
+| [Wukong](https://dingtalk.com/wukong) (悟空) | Skill package | Install via Skill Center — upload the `openyida-skills.zip` package |
+| Aone Copilot | MCP | Full support; browser handoff enabled for published pages |
+| [OpenCode](https://opencode.ai) | MCP | Full MCP support; browser handoff enabled |
+| [Qoder / QoderWork](https://qoder.com) | MCP + Web Bridge | Full support with in-app browser handoff after publish |
+| [Codex](https://openai.com/codex) | Plugin + Web Bridge | Installs a local Codex plugin; type `@宜搭` or `@openyida` in the composer |
+| [MuleRun](https://mulerun.com) | MCP | Full support |
 
 <Note>
   Wukong uses a skill package upload flow instead of npm. Download the latest `openyida-skills.zip` from [GitHub Releases](https://github.com/openyida/openyida/releases), then go to **Skill Center → Upload Skill** inside Wukong.

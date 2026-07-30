@@ -1,5 +1,5 @@
 ---
-title: "Manage Multiple Yida Organizations with OpenYida"
+title: "Manage Multiple Yida Organizations with OpenYida CLI"
 sidebarTitle: "Multi-Org"
 description: "Switch between multiple DingTalk organizations, use per-command corp IDs, and configure different Yida environments (standard, Alibaba intranet, Global)."
 ---
@@ -64,7 +64,7 @@ openyida login --intl
 openyida login
 ```
 
-Each environment stores its token session in a separate file (e.g. `auth-token-alibaba.json`, `auth-token-intl.json`), so you can be authenticated in multiple environments simultaneously without one session overwriting another.
+Each environment stores its token session separately, so you can be authenticated in multiple environments simultaneously without one session overwriting another.
 
 ## Multi-Environment CI Setup
 

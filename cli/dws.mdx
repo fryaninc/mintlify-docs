@@ -1,7 +1,7 @@
 ---
-title: "openyida dws — DingTalk Workspace Commands"
-sidebarTitle: "dws"
-description: "openyida dws gives your AI assistant access to DingTalk contacts, calendar, todos, attendance, and approvals. Key subcommands: contact, calendar, todo, attendance, approval."
+title: "openyida dws — DingTalk Workspace Integration Commands"
+sidebarTitle: "DWS"
+description: "openyida dws exposes DingTalk workspace data: search contacts, manage calendar, create todos, query attendance, and manage approvals from the command line."
 ---
 
 The `dws` (DingTalk Workspace) subcommands give you — and the AI agents you work with — direct access to DingTalk organizational data. You can search the employee directory, inspect calendar availability, create todos, query attendance records, and manage approval instances, all from the command line. Combined with Yida's low-code forms and workflows, `dws` lets you build applications that are genuinely connected to the live operational data in your organization.
@@ -13,13 +13,13 @@ The `dws` (DingTalk Workspace) subcommands give you — and the AI agents you wo
 Search the organizational directory by name, phone number, or other keyword. This is the fastest way to look up a colleague's `userId` when you need to assign an approver or pre-fill a form field.
 
 ```bash
-openyida dws contact search --keyword <name>
+openyida dws contact user search --keyword <name>
 ```
 
 **Example:**
 
 ```bash
-openyida dws contact search --keyword "九神"
+openyida dws contact user search --keyword "九神"
 ```
 
 **Output:**

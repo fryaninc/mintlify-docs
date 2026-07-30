@@ -1,5 +1,5 @@
 ---
-title: "Create Data Reports and Charts in Yida"
+title: "Create Data Reports and Charts in Yida with OpenYida"
 sidebarTitle: "Reports"
 description: "Use openyida create-report and append-chart to build native Yida reports with bar charts, pie charts, and aggregate table visualizations."
 ---
@@ -95,7 +95,7 @@ When referencing fields in chart configurations, some field types require a `_va
 
 ## Aggregate tables
 
-Aggregate tables (called `virtualView` internally) provide cross-form pivot analysis beyond single-form reports. Use the `openyida aggregate-table` command group to manage them:
+Aggregate tables provide cross-form pivot analysis beyond single-form reports. Use the `openyida aggregate-table` command group to manage them:
 
 <Steps>
   <Step title="List existing aggregate tables">
@@ -132,7 +132,7 @@ Aggregate tables (called `virtualView` internally) provide cross-form pivot anal
 
 For data screens, custom color themes, drilldown interactions, or animated charts that go beyond native report components, build a Code Canvas custom page with ECharts. The recommended architecture keeps native reports as the data layer and ECharts as the presentation layer:
 
-```
+```text
 Yida Form (data entry)
     ↓
 Native Report (server-side aggregation via create-report)

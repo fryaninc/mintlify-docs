@@ -1,6 +1,6 @@
 ---
-title: "openyida org — Manage DingTalk Organizations"
-sidebarTitle: "org"
+title: "openyida org — Manage DingTalk Organizations and Corps"
+sidebarTitle: "Org"
 description: "openyida org list shows available organizations. openyida org switch sets the active org. Use --corp-id on any command to override for a single call."
 ---
 
@@ -34,7 +34,7 @@ openyida org list --json
 
 ### `openyida org switch`
 
-Sets the active organization for all future commands in this project. OpenYida stores the active `corpId` in the local project cache. The switch is performed by re-running the OAuth login flow scoped to the target organization.
+Sets the active organization for all future commands in this project. After switching, every app, form, page, and data command targets the new organization unless you override it with `--corp-id` on a per-call basis.
 
 ```bash
 openyida org switch --corp-id <corpId>

@@ -1,49 +1,49 @@
 ---
 title: "openyida batch — Run Multiple Commands from a File"
-sidebarTitle: "batch"
-description: "openyida batch executes a list of OpenYida commands from a JSON or text file, or from an inline string. Use for scripted app setup or automation."
+sidebarTitle: "Batch"
+description: "openyida batch executes a list of OpenYida commands from a JSON file, or from an inline string. Use for scripted app setup or CI/CD automation."
 ---
 
-The `batch` command lets you script a sequence of OpenYida operations and run them all in one go. Instead of invoking each command manually, you write a list of command strings into a JSON file (or pass them inline), and `batch` executes them in order. This is the primary tool for scaffolding standard app structures, provisioning applications in CI/CD pipelines, and replaying a known good build sequence without human interaction.
+The `batch` command lets you script a sequence of OpenYida operations and run them all in one go. Instead of invoking each command manually, you write a list of command strings into a JSON file and pass it as an argument — or pass commands inline with `--commands` — and `batch` executes them in order. This is the primary tool for scaffolding standard app structures, provisioning applications in CI/CD pipelines, and replaying a known good build sequence without human interaction.
 
 ## Usage
 
 ### Run from a file
 
 ```bash
-openyida batch --file commands.json
+openyida batch commands.json
 ```
 
 ### Run from an inline string
 
 ```bash
-openyida batch --inline '["create-app --name Test", "create-form create --app APP_xxx --name Form1"]'
+openyida batch --commands "create-app --name Test ; create-form create --app APP_xxx --name Form1"
 ```
 
 ### Stop on first failure
 
 ```bash
-openyida batch --file commands.json --stop-on-error
+openyida batch commands.json --stop-on-error
 ```
 
 ### Preview without executing
 
 ```bash
-openyida batch --file commands.json --dry-run
+openyida batch commands.json --dry-run
 ```
 
 ### Machine-readable output
 
 ```bash
-openyida batch --file commands.json --json
+openyida batch commands.json --json
 ```
 
 ## Flags
 
 | Flag | Description |
 |------|-------------|
-| `--file <path>` | Path to a JSON file containing an array of command strings. |
-| `--inline <json>` | A JSON array of command strings passed directly on the command line. |
+| `<file>` | Path to a JSON file containing an array of command strings (positional argument). |
+| `--commands "<cmd1> ; <cmd2>"` | A semicolon-separated list of command strings passed directly on the command line. |
 | `--stop-on-error` | Halt the batch immediately if any command exits with a non-zero status. By default, `batch` continues and reports all failures at the end. |
 | `--dry-run` | Print each command that would be executed without actually running any of them. Use this to review a batch file before committing to a run. |
 | `--json` | Output a machine-readable JSON summary of results including per-command exit codes and output. |
@@ -82,7 +82,7 @@ The following `commands.json` creates a complete three-form CRM application from
 Run it:
 
 ```bash
-openyida batch --file commands.json --stop-on-error
+openyida batch commands.json --stop-on-error
 ```
 
 Output:
@@ -119,6 +119,6 @@ Output:
 Use `--dry-run` to validate a batch file before your first real run. It prints every command in execution order so you can catch wrong app IDs or missing files without making any changes to Yida:
 
 ```bash
-openyida batch --file commands.json --dry-run
+openyida batch commands.json --dry-run
 ```
 </Tip>

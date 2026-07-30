@@ -62,6 +62,7 @@ openyida generate-page <template> [options]
 | `detail-profile` | Single-object detail / profile pages |
 | `split-pane-detail` | Left-list / right-detail processing consoles |
 | `portal-shell-home` | In-page portal shells |
+| `product-homepage` | Legacy workbench-style product homepages |
 | `todo-mvc` | Full-interaction smoke page with events, state, filtering, and localStorage |
 
 **Key options**
@@ -238,7 +239,12 @@ Once you publish a page, Yida serves it at a predictable URL. Use the patterns b
 |-----------|-------------|
 | App homepage | `{base_url}/{appType}/workbench` |
 | Form submission | `{base_url}/{appType}/submission/{formUuid}` |
+| Data management (list view) | `{base_url}/{appType}/workbench/{formUuid}` |
+| Data management (iframe embed) | `{base_url}/{appType}/workbench/{formUuid}?iframe=true` |
 | Custom page | `{base_url}/{appType}/custom/{formUuid}` |
+| Custom page (hide nav) | `{base_url}/{appType}/custom/{formUuid}?isRenderNav=false` |
+| Form detail (read only) | `{base_url}/{appType}/formDetail/{formUuid}?formInstId={formInstId}` |
+| Form detail (edit mode) | `{base_url}/{appType}/formDetail/{formUuid}?formInstId={formInstId}&mode=edit` |
 | Public share | `{base_url}/o/{shortName}` |
 
-Replace `{base_url}` with your Yida environment base URL (for example `https://www.aliwork.com` for the standard public environment). Use `openyida verify-short-url` to check whether a short URL has been configured for a page.
+Replace `{base_url}` with your Yida environment base URL (for example `https://www.aliwork.com` for the standard public environment). Append `?corpid={corpId}` (or `&corpid={corpId}` when other query params are already present) to any URL to automatically switch to a specific organization. Use `openyida verify-short-url` to check whether a short URL has been configured for a page.

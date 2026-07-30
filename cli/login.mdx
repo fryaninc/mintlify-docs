@@ -1,10 +1,10 @@
 ---
 title: "openyida login — Authenticate with Your Yida Account"
-sidebarTitle: "login"
-description: "openyida login opens a browser for DingTalk OAuth. openyida logout clears your session. openyida auth status checks token validity. Key flags: --alibaba, --intl."
+sidebarTitle: "Login"
+description: "openyida login opens a browser for DingTalk OAuth. Use openyida logout, auth status, and auth refresh to manage your session. Flags: --alibaba, --intl."
 ---
 
-The `login` command authenticates you with your DingTalk or Yida account using OAuth token mode. When you run it, OpenYida opens the DingTalk OAuth authorization page in your browser, waits for the local loopback callback, exchanges the authorization code with the Yida server, and stores the resulting `access_token` and `refresh_token` in your project's local cache. You only need to log in once per project; OpenYida refreshes your token automatically during normal use.
+The `login` command authenticates you with your DingTalk or Yida account using OAuth token mode. Run it once per project and OpenYida handles token renewal automatically during normal use. Use `openyida logout` to clear your session, `openyida auth status` to check your current login state, and `openyida auth refresh` to force an immediate token renewal.
 
 ## Commands
 
@@ -54,7 +54,6 @@ openyida auth status
   User        : 九神 (userId: manager7350)
   Corp        : Alibaba Group (corpId: ding1234abcd)
   Token expiry: 2026-09-01 10:30:00 (refreshes automatically)
-  Token file  : .cache/openyida/auth-token.json
 ```
 
 ### `openyida auth refresh`
@@ -71,7 +70,7 @@ openyida auth refresh
 |------|-------------|
 | `--alibaba` | Target the Alibaba intranet Yida environment (`yida-group.alibaba-inc.com`). Tokens are stored in `auth-token-alibaba.json`. |
 | `--intl` / `--overseas` / `--global` | Target the Global YiDA environment (`www.yidaapps.com`) with DingTalk International OAuth at `login.dingtalk.io`. |
-| `--check-only` | Validate the current token without opening a browser. Combine with `--json` for machine-readable output. |
+| `--check-only` | Validate the current token without opening a browser. Combine with `--json` for machine-readable output. Only valid with `openyida login`. |
 | `--json` | Output the result as JSON. |
 | `--client-id <clientId>` | Override the OAuth client ID for custom DingTalk application registrations. |
 | `--endpoint <url>` | Override the Yida API base URL for private deployments. |

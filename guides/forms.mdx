@@ -1,7 +1,7 @@
 ---
-title: "Design Yida Form Pages with 19 Field Types"
+title: "Design Yida Form Pages with OpenYida's 19 Field Types"
 sidebarTitle: "Forms"
-description: "Create, update, and configure Yida form pages with OpenYida. Supports 19 field types including sub-tables, employee pickers, and cross-form associations."
+description: "Create, update, and configure Yida form pages with OpenYida. Covers all 19 field types, validation rules, field aliases, and schema inspection."
 ---
 
 Yida form pages are the primary data-collection layer of any application. Each form stores its submissions as structured records that workflows, reports, and custom pages can read and write. OpenYida lets you define complete form schemas in JSON — including field types, validation rules, and layout containers — so your AI assistant can scaffold an entire data model in a single turn.
@@ -61,7 +61,7 @@ OpenYida supports all 19 business field types available in the Yida designer, pl
 | `GroupContainer` | Named grouping container |
 
 <Note>
-  Prefer `Divider` for visual section separators and `ColumnContainer` (which maps to `ColumnsLayout` + `Column` internally) for side-by-side field arrangements. Use `GroupContainer` only when you need a semantically distinct grouping container.
+  Prefer `Divider` for visual section separators and `ColumnContainer` for side-by-side field arrangements. Use `GroupContainer` only when you need a semantically distinct grouping container.
 </Note>
 
 ## Add fields to a form
@@ -127,7 +127,7 @@ openyida create-form patch APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
   .cache/openyida/hr/leave-patch.json
 ```
 
-The patch file uses the same field structure but only needs to include the fields and properties you want to change. OpenYida resolves fields by label, so you do not need the internal `fieldId` to patch a field.
+The patch file uses the same field structure but only needs to include the fields and properties you want to change. OpenYida resolves fields by label, so you do not need the auto-generated `fieldId` to patch a field.
 
 You can also add options to a `SelectField` or `RadioField` directly:
 
@@ -192,6 +192,20 @@ openyida create-form validation APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
   .cache/openyida/hr/leave-validations.json
 ```
 
+## List forms in an app
+
+To see all form and page entries in an existing application, run `openyida list-forms`. This is useful for finding a `formUuid` when you know the form's name but not its identifier.
+
+```bash
+# List all forms and pages
+openyida list-forms APP_PBXXXXXXXXXX
+
+# Filter by keyword
+openyida list-forms APP_PBXXXXXXXXXX --keyword "Leave"
+```
+
+The output includes each page's name, `formUuid`, and page type (form, process form, or custom page).
+
 ## Get form schema
 
 To inspect an existing form's structure — including all field IDs, labels, and component configuration — run:
@@ -215,5 +229,5 @@ openyida get-schema APP_PBXXXXXXXXXX --all --output-dir .cache/schemas
 ```
 
 <Tip>
-  Run `get-schema --field-map-json` once per form and save the output to `.cache/<project>-schema.json`. Reference that file when writing custom page code so you always use accurate field IDs and never have to re-fetch the schema mid-session.
+  Run `get-schema --field-map-json` once per form and save the output to a local JSON file. Reference that file when writing custom page code so you always use accurate field IDs and never have to re-fetch the schema mid-session.
 </Tip>

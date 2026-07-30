@@ -1,5 +1,5 @@
 ---
-title: "Yida App Model: Forms, Pages, and Workflows"
+title: "Yida App Model: Forms, Pages, Workflows, and Connectors"
 sidebarTitle: "App Model"
 description: "Understand the building blocks of a Yida app — applications, form pages, custom pages, workflows, and connectors — and how OpenYida creates each one."
 ---
@@ -29,18 +29,26 @@ openyida update-app APP_XXX --name "CRM v2" --layout slide --theme deepBlue
 
 A **form page** is the primary way Yida stores structured data. Each form is a collection of typed fields — text inputs, dropdowns, date pickers, file attachments, association links to other forms, and more — rendered as a submission interface for end users. When a user submits a form, Yida creates a data record that is queryable, filterable, and usable in reports and workflows.
 
-Form pages support **19 business field types**, including:
+Form pages support **19 business field types**:
 
 - `TextField` — single-line text
 - `TextareaField` — multi-line text
 - `NumberField` — numeric input
+- `RateField` — star-rating input
+- `RadioField` — single-choice radio buttons
+- `CheckboxField` — multi-choice checkboxes
 - `SelectField` — single-choice dropdown
 - `MultiSelectField` — multi-choice dropdown
-- `DateField` / `CascadeDateField` — date and date-range pickers
+- `DateField` — date picker
+- `CascadeDateField` — date-range (start and end) picker
 - `EmployeeField` — DingTalk member selector
 - `DepartmentSelectField` — department picker
-- `AssociationFormField` — link to records in another form
+- `CountrySelectField` — country selector
+- `AddressField` — address input
 - `AttachmentField` — file upload
+- `ImageField` — image upload
+- `TableField` — embedded sub-table with its own child fields
+- `AssociationFormField` — link to records in another form
 - `SerialNumberField` — auto-incrementing serial number
 
 Each form has a `formUuid` (for example `FORM_XXX`) that uniquely identifies it within its application. Individual fields receive generated IDs such as `textField_xxx` that you use when querying data, configuring permissions, or writing formula rules.

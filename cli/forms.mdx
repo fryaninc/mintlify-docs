@@ -286,6 +286,34 @@ openyida add-validation APP_ABCD1234 FORM-XXXX \
 
 ---
 
+## Field Types Reference
+
+OpenYida supports 19 built-in Yida business field types. Pass the `componentName` value in your field definition JSON when calling `create-form create`, `create-form update`, or `create-form patch`.
+
+| Category | `componentName` | Description | Key properties |
+|----------|----------------|-------------|----------------|
+| **Text** | `TextField` | Single-line text input | `placeholder`, `required` |
+| | `TextareaField` | Multi-line text input | `placeholder`, `maxLength` |
+| **Number** | `NumberField` | Numeric input | `precision` (decimal places), `innerAfter` (unit label) |
+| | `RateField` | Star rating | `count` (number of stars) |
+| | `SerialNumberField` | Auto-generated serial number | `serialNumberRule` |
+| **Selection** | `RadioField` | Single-choice radio buttons | `options` |
+| | `CheckboxField` | Multi-choice checkboxes | `options` |
+| | `SelectField` | Single-choice dropdown | `options`, `remoteDataSource` |
+| | `MultiSelectField` | Multi-choice dropdown | `options`, `remoteDataSource` |
+| | `CountrySelectField` | Country picker | `multiple` |
+| **Date** | `DateField` | Date picker | `format` (e.g. `"YYYY-MM-DD"`) |
+| | `CascadeDateField` | Date range (start and end) | `format` |
+| **People & org** | `EmployeeField` | DingTalk member picker | `multiple` |
+| | `DepartmentSelectField` | DingTalk department picker | `multiple` |
+| | `AddressField` | Address input | — |
+| **Attachments** | `AttachmentField` | File upload | — |
+| | `ImageField` | Image upload | — |
+| **Structure** | `TableField` | Sub-table (embedded child form) | `children` (child field list) |
+| | `AssociationFormField` | Association to another form | `associationForm` |
+
+---
+
 ## `openyida er`
 
 Exports an entity-relationship diagram for all forms in an application. This is useful for documentation, design reviews, or understanding the data model of a complex app at a glance.
