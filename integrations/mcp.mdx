@@ -1,0 +1,162 @@
+---
+title: "Connect OpenYida to Claude Code and Cursor via MCP"
+sidebarTitle: "MCP Setup"
+description: "Add OpenYida as an MCP server to Claude Code, Cursor, or VS Code. Your AI can then build and publish Yida apps directly from a chat prompt."
+---
+
+MCP (Model Context Protocol) is the recommended way to connect OpenYida to AI coding tools such as Claude Code, Cursor, and VS Code with GitHub Copilot. Once OpenYida is registered as an MCP server, your AI assistant can read capabilities, call CLI commands, and publish native Yida applications — all without leaving the chat interface.
+
+## Prerequisites
+
+Before adding OpenYida as an MCP server, make sure you have completed the following steps:
+
+<Steps>
+  <Step title="Install OpenYida">
+    Install the CLI globally via npm. Node.js 18 or later is required.
+
+    ```bash
+    npm install -g openyida
+    ```
+  </Step>
+  <Step title="Authenticate with Yida">
+    Log in with your DingTalk account. OpenYida opens a browser OAuth flow and stores your session locally.
+
+    ```bash
+    openyida login
+    ```
+
+    Verify the session at any time with:
+
+    ```bash
+    openyida auth status
+    ```
+  </Step>
+  <Step title="Confirm the CLI is on your PATH">
+    Check that the `openyida` binary is accessible from your terminal. The MCP server process inherits your shell environment, so the binary must be resolvable.
+
+    ```bash
+    openyida --version
+    ```
+  </Step>
+</Steps>
+
+## Start the MCP Server Manually
+
+You can start the MCP server directly to test that it launches without errors before wiring it into an AI tool.
+
+```bash
+openyida mcp
+```
+
+The server reads from stdin and writes to stdout using the MCP JSON-RPC protocol. Press `Ctrl+C` to stop it. In normal usage your AI tool manages the server lifecycle automatically, so you only need this for debugging.
+
+## Add to Claude Code
+
+Claude Code reads MCP server configuration from a `.claude/mcp.json` file at the root of your project, or from your global Claude Code settings.
+
+<Steps>
+  <Step title="Create or open .claude/mcp.json">
+    In the root of your project (or your home directory for a global config), create the file if it does not exist.
+  </Step>
+  <Step title="Add the OpenYida server entry">
+    ```json
+    {
+      "mcpServers": {
+        "openyida": {
+          "command": "openyida",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+  </Step>
+  <Step title="Restart Claude Code">
+    Reload the window or restart the Claude Code process so it picks up the new configuration. The `openyida` tool set will appear in the available tools list.
+  </Step>
+</Steps>
+
+## Add to Cursor
+
+Cursor supports MCP servers through its settings UI or a per-project config file.
+
+<Tabs>
+  <Tab title="Settings UI">
+    1. Open **Cursor Settings** → **MCP**.
+    2. Click **Add MCP Server**.
+    3. Set **Command** to `openyida` and **Args** to `mcp`.
+    4. Save and reload the window.
+  </Tab>
+  <Tab title=".cursor/mcp.json">
+    Create `.cursor/mcp.json` at the root of your project with the same shape as the Claude Code config:
+
+    ```json
+    {
+      "mcpServers": {
+        "openyida": {
+          "command": "openyida",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+
+    Restart Cursor after saving the file.
+  </Tab>
+</Tabs>
+
+## Add to VS Code
+
+VS Code exposes MCP configuration through the GitHub Copilot extension settings.
+
+<Steps>
+  <Step title="Open MCP settings">
+    Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and run **GitHub Copilot: Open MCP Settings**.
+  </Step>
+  <Step title="Register the OpenYida server">
+    Add the following entry to the MCP server list in the settings JSON:
+
+    ```json
+    {
+      "mcpServers": {
+        "openyida": {
+          "command": "openyida",
+          "args": ["mcp"]
+        }
+      }
+    }
+    ```
+  </Step>
+  <Step title="Reload the extension">
+    Run **Developer: Reload Window** to apply the change. The Copilot chat panel will now have access to OpenYida tools.
+  </Step>
+</Steps>
+
+## Verify the Connection
+
+After registering the server, confirm that your AI tool can reach OpenYida by running the capabilities check command in your terminal:
+
+```bash
+openyida agent-capabilities --summary-json
+```
+
+This returns a compact machine-readable snapshot containing the CLI version, login state, active workspace paths, and a command manifest digest. Your AI can call this same command at the start of a session to understand what OpenYida can do before issuing build commands. Use `--json` (without `--summary-json`) for the full diagnostic snapshot.
+
+## Using OpenYida in AI Chat
+
+Once the MCP server is connected, describe what you want to build in plain language. Your AI assistant will translate your request into the appropriate sequence of OpenYida commands and execute them on your behalf.
+
+<CardGroup cols={1}>
+  <Card title="Example prompts to try">
+    - *"Create a CRM app with leads, customers, and deal tracking"*
+    - *"Add an approval workflow to my leave request form"*
+    - *"Build a dashboard page showing monthly sales data"*
+    - *"Generate a public landing page and publish it to my Yida app"*
+    - *"Export the application as a migration package"*
+  </Card>
+</CardGroup>
+
+The AI handles the full lifecycle: creating the app, scaffolding forms and pages, compiling custom page source, and publishing — then returns the live Yida URL.
+
+<Tip>
+  Run `openyida commands --json` to get the full machine-readable command manifest. This is the same data your AI reads to understand every available command, its flags, and its expected arguments. It is useful when you want to inspect what OpenYida can do or when building your own automation on top of the CLI.
+</Tip>

@@ -1,0 +1,244 @@
+---
+title: "App Management Commands: create-app, update-app, export"
+sidebarTitle: "App"
+description: "Reference for openyida create-app, app-list, update-app, nav-group, i18n, export, and import. Manage the full Yida application lifecycle from the CLI."
+---
+
+OpenYida gives you full control over the Yida application lifecycle from the command line. You can create new apps, update their metadata and layout, manage multilingual display names, organize navigation groups, and move complete applications between environments using the export and import commands. Every command in this section operates against your authenticated Yida organization, so run `openyida login` before you start.
+
+## `openyida create-app`
+
+Creates a new Yida application in your organization and returns the `appType` identifier you will use in all subsequent commands.
+
+**Syntax**
+
+```bash
+openyida create-app "<name>" [options]
+openyida create-app --name "<name>" [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--name <name>` | Application display name (required if not passed as positional argument) |
+| `--desc <text>` | Short description shown in the Yida app list |
+| `--icon <url>` | URL of the app icon image |
+| `--theme <name>` | Visual theme, e.g. `deepBlue` |
+| `--locale <code>` | Creation locale: `zh_CN`, `en_US`, or `ja_JP` (default: `zh_CN`) |
+| `--open` / `--no-open` | Open the new app in the browser after creation |
+
+**Example**
+
+```bash
+openyida create-app --name "Customer CRM" --desc "Manage customers and opportunities" --theme deepBlue
+```
+
+The command prints the new `appType` (for example `APP_ABCD1234`) to stdout. Store this value — you will pass it to almost every other `openyida` command.
+
+<Tip>
+Use `--locale en_US` when creating apps for international teams. OpenYida writes resource names in the requested locale so Global Yida does not fall back to Chinese-only metadata.
+</Tip>
+
+---
+
+## `openyida app-list`
+
+Lists all Yida applications visible to your authenticated account.
+
+**Syntax**
+
+```bash
+openyida app-list [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--size <n>` | Maximum number of apps to return (default: 10) |
+| `--corp-id <corpId>` | Override the default organization ID for the request |
+
+**Example**
+
+```bash
+openyida app-list --size 50
+```
+
+Each result row includes the app name, `appType`, creation time, and current status.
+
+---
+
+## `openyida update-app`
+
+Updates the metadata, layout, or theme of an existing application.
+
+**Syntax**
+
+```bash
+openyida update-app <appType> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--app <appType>` | Target application (alternatively pass as first positional argument) |
+| `--name <name>` | New display name |
+| `--layout <mode>` | Navigation layout: `slide` (sidebar) or `ver` (top navigation) |
+| `--theme <name>` | Visual theme, e.g. `deepBlue` |
+
+**Example**
+
+```bash
+openyida update-app APP_ABCD1234 --name "CRM v2" --layout ver --theme deepBlue
+```
+
+---
+
+## `openyida nav-group`
+
+Manages the sidebar navigation groups that organize pages inside an application. Navigation groups control how end users browse your app in the Yida sidebar.
+
+**Syntax**
+
+```bash
+openyida nav-group <subcommand> <appType> [args] [options]
+```
+
+**Subcommands**
+
+| Subcommand | Description |
+|------------|-------------|
+| `list` | List all navigation groups in the app |
+| `create` | Create a new navigation group |
+| `rename` | Rename an existing group |
+| `delete` | Delete a navigation group |
+| `move` | Move a group to a different position |
+| `order` | Reorder groups within the sidebar |
+| `hide` | Hide a navigation group from end users |
+| `show` | Make a hidden navigation group visible again |
+
+**Examples**
+
+<CodeGroup>
+
+```bash List groups
+openyida nav-group list APP_ABCD1234
+```
+
+```bash Create a group
+openyida nav-group create APP_ABCD1234 "Sales Operations"
+```
+
+```bash Rename a group
+openyida nav-group rename APP_ABCD1234 <groupId> "Revenue Operations"
+```
+
+```bash Delete a group
+openyida nav-group delete APP_ABCD1234 <groupId>
+```
+
+</CodeGroup>
+
+---
+
+## `openyida i18n`
+
+Manages the multilingual display names and copy for an application. Use this command to add or update localized names without rebuilding the entire app.
+
+**Syntax**
+
+```bash
+openyida i18n <subcommand> <appType> [options]
+```
+
+**Subcommands**
+
+| Subcommand | Description |
+|------------|-------------|
+| `overview` | Show the current i18n configuration summary |
+| `config` | View or update global i18n settings |
+| `languages` | List configured languages |
+| `list` | List all i18n keys and their translations |
+| `upsert` | Add or update a translation key |
+| `delete` | Remove a translation key |
+| `translate` | AI-assisted translation for a single key |
+| `translate-all` | AI-assisted translation for all untranslated keys |
+| `upgrade` | Upgrade the i18n schema to the latest format |
+
+**Key options**
+
+| Flag | Description |
+|------|-------------|
+| `--locale <code>` | Target locale: `zh_CN`, `en_US`, or `ja_JP` |
+| `--name <localizedName>` | Translated display name to set |
+
+**Example**
+
+```bash
+# Set the English display name for an app
+openyida i18n upsert APP_ABCD1234 --locale en_US --name "Customer CRM"
+
+# Set the Japanese display name
+openyida i18n upsert APP_ABCD1234 --locale ja_JP --name "顧客管理システム"
+```
+
+---
+
+## `openyida export`
+
+Exports a complete Yida application as a migration package (`.zip`). The package includes all forms, pages, process definitions, and configuration. Use this for backups, version control snapshots, or moving an app between Yida environments.
+
+**Syntax**
+
+```bash
+openyida export <appType> [output]
+```
+
+**Options**
+
+| Flag / Argument | Description |
+|-----------------|-------------|
+| `<appType>` | The application to export |
+| `[output]` | Output file path, e.g. `./backups/crm-v2.zip` (defaults to a timestamped file in the current directory) |
+
+**Example**
+
+```bash
+openyida export APP_ABCD1234 ./backups/crm-$(date +%Y%m%d).zip
+```
+
+<Note>
+The exported package is a native Yida migration archive. You can also open it in the Yida web console under **App Settings → Import / Export**.
+</Note>
+
+---
+
+## `openyida import`
+
+Imports a Yida migration package and rebuilds the application in your organization. You can create a brand-new app from the archive or overwrite an existing one.
+
+**Syntax**
+
+```bash
+openyida import <file> [name]
+```
+
+**Options**
+
+| Flag / Argument | Description |
+|-----------------|-------------|
+| `<file>` | Path to the `.zip` migration package |
+| `[name]` | Override the application display name during import |
+
+**Example**
+
+```bash
+# Import as a new app
+openyida import ./backups/crm-20240801.zip "CRM (Restored)"
+```
+
+<Warning>
+Importing into an existing `appType` overwrites its current configuration. Make sure you export a backup first if the target app has unsaved work.
+</Warning>

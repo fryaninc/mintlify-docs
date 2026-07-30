@@ -1,0 +1,118 @@
+---
+title: "Authenticate OpenYida with Your Yida Account"
+sidebarTitle: "Authentication"
+description: "OpenYida supports browser-based OAuth login and headless token injection. Learn how to authenticate, refresh tokens, and manage multiple organizations."
+---
+
+OpenYida authenticates by obtaining OAuth tokens from your DingTalk or Yida account and storing them in a local project cache. Every API request OpenYida makes to the Yida platform uses these tokens automatically, so you log in once and the CLI handles the rest. This page covers all the ways you can authenticate — from the standard browser-based flow to headless token injection for CI pipelines — as well as how to check your token status, switch between organizations, and target different Yida environments.
+
+<Warning>
+  OAuth tokens grant full access to your Yida organization. Never commit token files, print tokens in logs, or share them in chat messages or pull requests. The local cache files (`auth-token*.json` under `.cache/openyida/`) should be listed in your `.gitignore`.
+</Warning>
+
+## Browser-Based Login
+
+The standard login flow opens the DingTalk OAuth authorization page in your default browser, waits for you to approve the request, and then automatically receives the callback and persists your tokens locally. No manual copying or pasting is required.
+
+```bash
+openyida login
+```
+
+After you approve the authorization request in the browser, you will see a success message in your terminal confirming that tokens have been saved. All subsequent OpenYida commands in that project directory will use these tokens automatically.
+
+## Headless and CI Authentication
+
+When you are running OpenYida in a CI pipeline, a Docker container, or any other environment where a browser cannot be opened, you can inject tokens directly via environment variables. OpenYida reads these variables at startup and uses them in place of the locally cached token files.
+
+```bash
+export OPENYIDA_ACCESS_TOKEN="your-access-token"
+export OPENYIDA_REFRESH_TOKEN="your-refresh-token"
+```
+
+Set these variables in your CI platform's secret store (for example GitHub Actions Secrets, GitLab CI/CD Variables, or Alibaba Cloud DevOps Vault) and expose them to the job that runs OpenYida. Do not hard-code token values in scripts or configuration files.
+
+You can obtain a long-lived token pair by completing the browser-based login on a developer workstation, then reading the values from the local cache file (`auth-token.json`) and storing them as secrets in your CI platform.
+
+## Checking, Refreshing, and Logging Out
+
+Use the `openyida auth` subcommands to inspect and manage your current token state without triggering a full re-login.
+
+**Check your current authentication status:**
+
+```bash
+openyida auth status
+```
+
+This command prints your login state, the organization name and ID associated with the current token, the token expiry time, and whether a refresh token is available.
+
+**Manually refresh an expiring access token:**
+
+```bash
+openyida auth refresh
+```
+
+OpenYida automatically refreshes tokens before they expire during normal operation, but you can trigger a manual refresh at any time — for example, before a long-running batch job.
+
+**Log out and clear all locally cached tokens:**
+
+```bash
+openyida logout
+```
+
+This removes the cached token files for the current environment. You will need to run `openyida login` again before issuing any API commands.
+
+## Switching Organizations
+
+If your DingTalk account belongs to multiple organizations (企业 / corps), you can list them and switch between them without logging out completely.
+
+**List all organizations available to your account:**
+
+```bash
+openyida org list
+```
+
+**Switch to a different organization:**
+
+```bash
+openyida org switch
+```
+
+The `switch` command re-runs OAuth so that Yida issues a token scoped to the organization you select. After switching, all commands will target the new organization until you switch again or log out.
+
+For non-interactive automation where you already know the target organization ID, pass `--corp-id` directly on individual commands to override the active organization for that single invocation without modifying the stored session:
+
+```bash
+openyida app-list --corp-id your-corp-id
+```
+
+## Multi-Environment Authentication
+
+Yida is available in several environments — the standard public cloud, the Alibaba intranet, and the international (Global YiDA) platform. Use environment flags on the `login` command to target the correct endpoint.
+
+| Flag | Environment | OAuth endpoint |
+|------|-------------|----------------|
+| _(none)_ | Standard Yida public cloud | DingTalk CN OAuth |
+| `--alibaba` | Alibaba intranet Yida | Alibaba SSO |
+| `--intl` / `--overseas` / `--global` | Global YiDA (`yidaapps.com`) | DingTalk International OAuth (`login.dingtalk.io`) |
+
+**Log in to the standard public cloud environment:**
+
+```bash
+openyida login
+```
+
+**Log in to the Alibaba intranet environment:**
+
+```bash
+openyida login --alibaba
+# or supply the target URL directly:
+openyida login https://yida-group.alibaba-inc.com/
+```
+
+**Log in to the Global YiDA international environment:**
+
+```bash
+openyida login --intl
+```
+
+Each environment stores its tokens in a separate session file, so you can be authenticated to multiple environments simultaneously. OpenYida selects the correct session automatically based on the target URL of the commands you run. You can also pass environment flags on any login-required command to specify which session to use for that invocation.

@@ -1,0 +1,208 @@
+---
+title: "openyida dws — DingTalk Workspace Commands"
+sidebarTitle: "dws"
+description: "openyida dws gives your AI assistant access to DingTalk contacts, calendar, todos, attendance, and approvals. Key subcommands: contact, calendar, todo, attendance, approval."
+---
+
+The `dws` (DingTalk Workspace) subcommands give you — and the AI agents you work with — direct access to DingTalk organizational data. You can search the employee directory, inspect calendar availability, create todos, query attendance records, and manage approval instances, all from the command line. Combined with Yida's low-code forms and workflows, `dws` lets you build applications that are genuinely connected to the live operational data in your organization.
+
+---
+
+## contact
+
+Search the organizational directory by name, phone number, or other keyword. This is the fastest way to look up a colleague's `userId` when you need to assign an approver or pre-fill a form field.
+
+```bash
+openyida dws contact search --keyword <name>
+```
+
+**Example:**
+
+```bash
+openyida dws contact search --keyword "九神"
+```
+
+**Output:**
+
+```
+  userId       Name    Department          Phone
+  ──────────   ────    ──────────────────  ───────────
+  manager7350  九神    Engineering · Yida  138xxxx1234
+```
+
+---
+
+## calendar
+
+Manage meetings and check schedule availability for yourself or other members of your organization.
+
+```bash
+# List upcoming calendar events
+openyida dws calendar list
+
+# Create a meeting
+openyida dws calendar create \
+  --title "Sprint Review" \
+  --start "2026-08-01 14:00" \
+  --end "2026-08-01 15:00" \
+  --attendees manager7350,user9981
+
+# Check free/busy availability for a set of users
+openyida dws calendar freebusy \
+  --userIds manager7350,user9981 \
+  --date 2026-08-01
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `list` | List your upcoming calendar events. |
+| `create` | Create a new meeting and invite attendees by `userId`. |
+| `freebusy` | Check the free/busy slots for one or more users on a given date. |
+
+---
+
+## todo
+
+Create and list personal or delegated todos in DingTalk.
+
+```bash
+# Create a todo item
+openyida dws todo create --title "Review Q3 requirements doc" --due 2026-08-05
+
+# List open todos
+openyida dws todo list
+```
+
+| Flag | Description |
+|------|-------------|
+| `--title <text>` | The display text of the todo item. |
+| `--due <date>` | Due date in `YYYY-MM-DD` format. |
+| `--assignee <userId>` | Delegate the todo to another user (requires permission). |
+
+---
+
+## attendance
+
+Query attendance records for yourself or other employees. Useful for building HR applications that cross-reference Yida approval data with actual clock-in/clock-out records.
+
+```bash
+openyida dws attendance query --userId manager7350 --date 2026-07-28
+```
+
+**Output:**
+
+```
+  Date        Check-in    Check-out   Status
+  ──────────  ──────────  ──────────  ──────────
+  2026-07-28  09:02       18:34       Normal
+```
+
+| Flag | Description |
+|------|-------------|
+| `--userId <id>` | The `userId` of the employee to query. |
+| `--date <YYYY-MM-DD>` | The date to query. |
+
+---
+
+## approval
+
+List, create, and inspect approval instances driven by DingTalk's built-in approval engine.
+
+```bash
+# List approval instances
+openyida dws approval list
+
+# Create an approval instance from a template
+openyida dws approval create --templateCode PROC_xxx --formValues '{"field_1":"value"}'
+
+# Get details of a specific approval instance
+openyida dws approval get --instanceId proc-instance-abc123
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `list` | List approval instances (defaults to the current user's initiated instances). |
+| `create` | Submit a new approval instance using a template code and form values JSON. |
+| `get` | Retrieve the full details and current status of an approval instance by ID. |
+
+---
+
+## Deep Links
+
+Generate DingTalk AppLinks and `dingtalk://` deep links that open specific pages inside the DingTalk client. Use these to add navigation buttons to Yida apps, send clickable links in chat messages, or wire up cross-app navigation.
+
+```bash
+openyida dingtalk-link --page <page> --params <json>
+```
+
+**Example:**
+
+```bash
+openyida dingtalk-link \
+  --page "yida/form" \
+  --params '{"appType":"APP_xxx","formUuid":"FORM_xxx"}' \
+  --json
+```
+
+**Output:**
+
+```json
+{
+  "appLink": "dingtalk://dingtalkclient/page/link?url=https%3A%2F%2Fwww.aliwork.com%2F...",
+  "httpsLink": "https://applink.dingtalk.com/page/link?url=..."
+}
+```
+
+Add `--target fullScreen` to open the page full-screen, and `--legacy-scheme` to generate the older `dingtalk://` scheme for clients that do not support AppLink yet.
+
+---
+
+## Reading DingTalk Documents
+
+Fetch the content of a DingTalk document as Markdown, so an AI agent can read it and use it as context for building a Yida application.
+
+```bash
+openyida read-dingtalk-doc --url <doc-url>
+```
+
+**Example:**
+
+```bash
+openyida read-dingtalk-doc \
+  --url "https://alidocs.dingtalk.com/i/xxx" \
+  --output .cache/openyida/docs/requirements.md
+```
+
+Add `--json` to get the document metadata (title, last modified, owner) alongside the Markdown content.
+
+---
+
+## Meeting Transcripts (Tingji)
+
+Read the transcription of a DingTalk Tingji (meeting recording) by task UUID. Tingji transcripts capture spoken content as structured text, making them a rich source of requirements and decisions.
+
+```bash
+openyida tingji --meetingId <taskUuid>
+```
+
+**Example:**
+
+```bash
+openyida read-dingtalk-tingji abc-tingji-uuid-789 --json
+```
+
+The output contains the transcript segmented by speaker and timestamp.
+
+<Tip>
+After reading a meeting transcript or a requirements document, pipe the content straight into `flash-to-prd` to let your AI assistant convert raw notes into a structured PRD that OpenYida can then act on:
+
+```bash
+# Save the transcript first
+openyida read-dingtalk-tingji abc-tingji-uuid-789 --output meeting-notes.md
+
+# Convert to a structured PRD prompt
+openyida flash-to-prd --file meeting-notes.md --name "Q3 CRM Redesign"
+```
+
+Your AI agent can then read the generated PRD and immediately start creating the Yida application described in it.
+</Tip>

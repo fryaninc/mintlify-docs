@@ -1,0 +1,320 @@
+---
+title: "Form Commands: create-form, get-schema, add-validation"
+sidebarTitle: "Forms"
+description: "Reference for openyida create-form, get-schema, list-forms, and add-validation. Create and configure Yida form pages from the CLI."
+---
+
+Forms are the core data model of every Yida application. OpenYida lets you create form pages, add and update fields, configure visibility and required rules, attach validations, and inspect the resulting JSON schema — all without opening the Yida designer. The commands in this section work together: you typically create a form, populate its fields, add rules, and then call `get-schema` to verify the result before wiring data operations on top.
+
+## `openyida create-form create`
+
+Creates a new form page inside an app and returns its `formUuid`.
+
+**Syntax**
+
+```bash
+openyida create-form create <appType> "<name>" [fieldsJsonOrFile] [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--locale <code>` | Form locale: `zh_CN`, `en_US`, or `ja_JP` |
+| `--open` / `--no-open` | Open the new form in the browser after creation |
+
+**Example**
+
+```bash
+openyida create-form create APP_ABCD1234 "Customer" .cache/openyida/forms/customer-fields.json
+```
+
+The command prints the new `formUuid` (for example `FORM-XXXX`). You will use this value with every subsequent form command.
+
+---
+
+## `openyida create-form update`
+
+Adds or updates fields on an existing form page by supplying a JSON array of field definitions.
+
+**Syntax**
+
+```bash
+openyida create-form update <appType> <formUuid> <fieldsJsonOrFile> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--locale <code>` | Locale for field labels: `zh_CN`, `en_US`, or `ja_JP` |
+| `--open` / `--no-open` | Open the form in the browser after update |
+
+**Field definition JSON example**
+
+The fields array accepts any mix of [Yida field types](https://openyida.ai/docs/en). Two common examples:
+
+```json
+[
+  {
+    "componentName": "TextField",
+    "fieldId": "textField_customerName",
+    "label": "Customer Name",
+    "required": true,
+    "placeholder": "Enter full company name"
+  },
+  {
+    "componentName": "SelectField",
+    "fieldId": "selectField_status",
+    "label": "Status",
+    "required": true,
+    "options": [
+      { "value": "active",   "label": "Active" },
+      { "value": "inactive", "label": "Inactive" },
+      { "value": "prospect", "label": "Prospect" }
+    ]
+  }
+]
+```
+
+<Note>
+Date fields (`DateField`, `CascadeDateField`) must use **13-digit millisecond timestamps** — for example `1719705600000` — not `YYYY-MM-DD` strings. This applies both to field default values and to any data you write with `openyida data create` or `openyida data update`.
+</Note>
+
+**Example**
+
+```bash
+openyida create-form update APP_ABCD1234 FORM-XXXX .cache/openyida/forms/customer-changes.json
+```
+
+---
+
+## `openyida create-form patch`
+
+Updates a single field on a form page by its `fieldId` without touching any other fields. Use `patch` when you want to change one property — such as a label or placeholder — without supplying the full field array.
+
+**Syntax**
+
+```bash
+openyida create-form patch <appType> <formUuid> <patchJsonOrFile> [options]
+```
+
+The patch JSON should be an object whose top-level key is the `fieldId` and whose value contains only the properties you want to change:
+
+```json
+{
+  "textField_customerName": {
+    "label": "Legal Entity Name",
+    "placeholder": "Enter registered company name"
+  }
+}
+```
+
+**Example**
+
+```bash
+openyida create-form patch APP_ABCD1234 FORM-XXXX .cache/openyida/forms/name-patch.json
+```
+
+---
+
+## `openyida create-form rule`
+
+Adds or replaces field-level visibility and required rules on a form. Rules let you show, hide, or require fields based on the values of other fields.
+
+**Syntax**
+
+```bash
+openyida create-form rule <appType> <formUuid> <rulesJsonOrFile> [options]
+```
+
+**Example rules JSON**
+
+```json
+[
+  {
+    "fieldId": "textField_contractValue",
+    "visibleRule": {
+      "condition": "AND",
+      "conditions": [
+        {
+          "fieldId": "selectField_status",
+          "operator": "eq",
+          "value": "active"
+        }
+      ]
+    }
+  }
+]
+```
+
+**Example**
+
+```bash
+openyida create-form rule APP_ABCD1234 FORM-XXXX .cache/openyida/forms/visibility-rules.json
+```
+
+---
+
+## `openyida create-form validation`
+
+Attaches format-validation rules to fields on a form. This subcommand is equivalent to `openyida add-validation` but accepts a full validations JSON file, making it easier to apply multiple validations in one pass.
+
+**Syntax**
+
+```bash
+openyida create-form validation <appType> <formUuid> <validationsJsonOrFile> [options]
+```
+
+**Example validations JSON**
+
+```json
+[
+  {
+    "fieldId": "textField_phone",
+    "type": "phone",
+    "message": "Please enter a valid mobile number"
+  },
+  {
+    "fieldId": "textField_email",
+    "type": "email",
+    "message": "Please enter a valid email address"
+  }
+]
+```
+
+---
+
+## `openyida get-schema`
+
+Returns the full JSON schema for a form, including all field definitions, rules, and validations. Use this to verify the current state of a form before writing data operations or publishing pages that depend on field IDs.
+
+**Syntax**
+
+```bash
+openyida get-schema <appType> <formUuid> [options]
+openyida get-schema <appType> --all [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--compact` | Return a condensed schema without layout metadata |
+| `--resolve-fields <labels>` | Comma-separated list of field labels to resolve to their `fieldId` values |
+| `--all` | Fetch schemas for every form in the app |
+| `--output-dir <dir>` | Write schemas to files in a directory when using `--all` |
+| `--summary-json` | Return a compact machine-readable summary instead of the full schema |
+| `--field-map-json` | Return a `{ label → fieldId }` mapping object only |
+
+**Example**
+
+```bash
+# Inspect a single form
+openyida get-schema APP_ABCD1234 FORM-XXXX
+
+# Resolve specific field labels to their IDs
+openyida get-schema APP_ABCD1234 FORM-XXXX --compact --resolve-fields "Customer Name,Status"
+
+# Dump all form schemas to a local directory
+openyida get-schema APP_ABCD1234 --all --output-dir .cache/schemas
+```
+
+---
+
+## `openyida list-forms`
+
+Lists all form and page entries within an application.
+
+**Syntax**
+
+```bash
+openyida list-forms <appType> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--keyword <text>` | Filter results by name |
+
+**Example**
+
+```bash
+openyida list-forms APP_ABCD1234 --keyword "customer"
+```
+
+Each result row includes the form name, `formUuid`, page type (form, process, or custom page), and creation time.
+
+---
+
+## `openyida add-validation`
+
+Adds a single field-level format validation to an existing form. Use this for quick one-off validations; use `create-form validation` with a JSON file when you need to set multiple validations at once.
+
+**Syntax**
+
+```bash
+openyida add-validation <appType> <formUuid> --field <labelOrId> --type <validationType> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--field <labelOrId>` | Field label or `fieldId` to attach the validation to |
+| `--type <type>` | Validation type (see table below) |
+| `--message <text>` | Custom error message shown to the user |
+
+**Supported validation types**
+
+| Type | Description |
+|------|-------------|
+| `phone` | Valid mobile phone number |
+| `email` | Valid email address |
+| `idcard` | Valid Chinese national ID card number |
+| `regex` | Custom regular expression |
+
+**Example**
+
+```bash
+openyida add-validation APP_ABCD1234 FORM-XXXX \
+  --field "Mobile Number" \
+  --type phone \
+  --message "Please enter a valid 11-digit mobile number"
+```
+
+---
+
+## `openyida er`
+
+Exports an entity-relationship diagram for all forms in an application. This is useful for documentation, design reviews, or understanding the data model of a complex app at a glance.
+
+**Syntax**
+
+```bash
+openyida er <appType> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--format <fmt>` | Output format: `mermaid` (default) or `json` |
+| `--output <file>` | Write the diagram to a file instead of stdout |
+| `--include-system` | Include system fields (creation time, creator, etc.) |
+| `--include-pages` | Include custom page entries in the diagram |
+
+**Example**
+
+```bash
+# Print a Mermaid ER diagram to stdout
+openyida er APP_ABCD1234 --format mermaid
+
+# Save a JSON relationship graph
+openyida er APP_ABCD1234 --format json --output .cache/openyida/er-diagram.json
+```
+
+<Tip>
+Paste the Mermaid output directly into a GitHub Markdown file or a Notion page to render a live ER diagram without any additional tooling.
+</Tip>

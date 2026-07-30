@@ -1,0 +1,283 @@
+---
+title: "Connector Commands: create, smart-create, test, integration"
+sidebarTitle: "Connectors"
+description: "Reference for openyida connector and integration commands. Create HTTP connectors from curl commands, test them, and wire them to form automation events."
+---
+
+Connectors let your Yida forms call external HTTP APIs — for example to sync a new customer record to your CRM, trigger a Slack notification when a purchase request is approved, or push data to a warehouse. OpenYida lets you create connectors by hand or by pasting a `curl` command, test them, and wire them to form lifecycle events through integration automation flows. This section covers both the connector lifecycle and the integration (automation) commands.
+
+---
+
+## Connector Commands
+
+### `openyida connector list`
+
+Lists all HTTP connectors configured in your organization.
+
+**Syntax**
+
+```bash
+openyida connector list [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--app <appType>` | Filter connectors by application scope |
+
+**Example**
+
+```bash
+openyida connector list --app APP_ABCD1234
+```
+
+---
+
+### `openyida connector create`
+
+Creates a new HTTP connector by specifying the target URL, HTTP method, and request headers manually.
+
+**Syntax**
+
+```bash
+openyida connector create "<name>" "<domain>" [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--app <appType>` | Application scope for the connector |
+| `--name <name>` | Connector display name |
+| `--url <url>` | Target API base URL |
+| `--method <method>` | HTTP method: `GET`, `POST`, `PUT`, `PATCH`, or `DELETE` |
+| `--headers <json>` | JSON object of request headers, e.g. `'{"Authorization":"Bearer token"}'` |
+
+**Example**
+
+```bash
+openyida connector create "CRM Sync" "api.example.com" \
+  --app APP_ABCD1234 \
+  --url "https://api.example.com/v1" \
+  --method POST \
+  --headers '{"Authorization":"Bearer sk-abc123","Content-Type":"application/json"}'
+```
+
+---
+
+### `openyida connector smart-create`
+
+Creates a connector by parsing a raw `curl` command. This is the fastest way to turn an API documentation example into a working Yida connector — paste the curl command and OpenYida handles the URL, method, headers, and body parameter extraction automatically.
+
+**Syntax**
+
+```bash
+openyida connector smart-create [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--app <appType>` | Application scope for the connector |
+| `--curl <curl-string>` | The full `curl` command to parse |
+
+**Example**
+
+```bash
+openyida connector smart-create \
+  --app APP_ABCD1234 \
+  --curl 'curl -X POST https://api.example.com/users \
+    -H "Authorization: Bearer sk-abc123" \
+    -H "Content-Type: application/json" \
+    -d "{\"name\":\"Alice\",\"email\":\"alice@example.com\"}"'
+```
+
+OpenYida parses the curl string, extracts the method, URL, headers, and body parameters, creates the connector, and prints the new connector ID. It also generates a connector action template matching the inferred request body shape.
+
+<Tip>
+`smart-create` also accepts `--file <path>` so you can point it at a saved curl command file instead of passing a long inline string.
+</Tip>
+
+---
+
+### `openyida connector delete`
+
+Permanently deletes a connector and all its associated actions.
+
+**Syntax**
+
+```bash
+openyida connector delete <connectorId> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--app <appType>` | Application scope for the connector |
+
+**Example**
+
+```bash
+openyida connector delete CONN-XXXX --app APP_ABCD1234
+```
+
+---
+
+### `openyida connector test`
+
+Executes a test request against a connector action and returns the response. Use this to verify your connector configuration before attaching it to a live integration.
+
+**Syntax**
+
+```bash
+openyida connector test [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--app <appType>` | Application scope for the connector |
+| `--connector-id <id>` | Connector ID to test |
+| `--action <actionId>` | Specific action to invoke (defaults to the first action) |
+
+**Example**
+
+```bash
+openyida connector test \
+  --app APP_ABCD1234 \
+  --connector-id CONN-XXXX \
+  --action ACTION-YYYY
+```
+
+The command prints the HTTP status code, response headers, and response body. A non-2xx status is surfaced as a CLI error with the full response body for easy debugging.
+
+---
+
+## Integration (Automation) Commands
+
+Integrations are automation flows that run a connector action in response to a form lifecycle event — such as a new record being created or an approval being completed.
+
+### `openyida integration create`
+
+Creates a new integration automation flow that connects a form event to a connector action.
+
+**Syntax**
+
+```bash
+openyida integration create <appType> <formUuid> "<description>" [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--events <event>` | Trigger event (see table below) |
+| `--connector-id <id>` | Connector to invoke when the event fires |
+| `--approval-actions <actions>` | Required for approval events: `agree`, `disagree`, `terminated` (comma-separated) |
+| `--approval-node-ids <ids>` | Required for `activityTask`: specific approval node IDs to listen on |
+| `--receivers <userIds>` | DingTalk user IDs to notify (comma-separated) |
+| `--spec <file>` | Path to a full integration spec JSON file |
+
+**Supported trigger events**
+
+| Event | Description |
+|-------|-------------|
+| `insert` | A new record is submitted |
+| `update` | An existing record is updated |
+| `delete` | A record is deleted |
+| `comment` | A comment is added to a record |
+| `processFinish` | An approval workflow instance completes (also: `approval`) |
+| `activityTask` | An individual approval node action occurs (also: `approvalNode`) |
+
+**Examples**
+
+<CodeGroup>
+
+```bash Sync on new record
+openyida integration create APP_ABCD1234 FORM-XXXX "Sync customer to CRM" \
+  --events insert \
+  --connector-id CONN-XXXX
+```
+
+```bash Notify on approval completion
+openyida integration create APP_ABCD1234 FORM-XXXX "Approval result notify" \
+  --events processFinish \
+  --approval-actions agree,disagree,terminated \
+  --connector-id CONN-YYYY \
+  --receivers 123456,789012
+```
+
+</CodeGroup>
+
+---
+
+### `openyida integration list`
+
+Lists all integration automation flows for an application.
+
+**Syntax**
+
+```bash
+openyida integration list <appType> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--form-uuid <uuid>` | Filter to integrations on a specific form |
+| `--status <y\|n>` | Filter by enabled (`y`) or disabled (`n`) status |
+| `--json` | Return machine-readable JSON output |
+
+**Example**
+
+```bash
+openyida integration list APP_ABCD1234 --form-uuid FORM-XXXX --status y
+```
+
+---
+
+### `openyida integration enable` / `openyida integration disable`
+
+Enables or disables an integration automation flow without deleting it. Disabling a flow is useful when you need to pause event-triggered actions during a data migration or maintenance window.
+
+**Syntax**
+
+```bash
+openyida integration enable <appType> <formUuid> <processCode>
+openyida integration disable <appType> <formUuid> <processCode>
+```
+
+**Example**
+
+```bash
+# Pause the integration during a data import
+openyida integration disable APP_ABCD1234 FORM-XXXX PROC-INTG-XXXX
+
+# Re-enable it afterwards
+openyida integration enable APP_ABCD1234 FORM-XXXX PROC-INTG-XXXX
+```
+
+---
+
+### `openyida integration check`
+
+Diagnoses recent run failures for integrations in an application. The command inspects the automation run log, surfaces failed executions, and groups errors by type to help you identify connector misconfigurations or data mapping issues.
+
+**Syntax**
+
+```bash
+openyida integration check <appType> [options]
+```
+
+**Example**
+
+```bash
+openyida integration check APP_ABCD1234
+```
+
+The output lists each failing integration, its trigger event, the timestamp of the most recent failure, and the error message returned by the connector. Use this as your first debugging step when users report that automation flows are not firing.

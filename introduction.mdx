@@ -1,0 +1,71 @@
+---
+title: "OpenYida: AI-Powered Yida App Builder for Developers"
+sidebarTitle: "Introduction"
+description: "OpenYida bridges AI coding assistants and DingTalk Yida. Install once, describe your app in plain language, and publish a production Yida app in minutes."
+---
+
+OpenYida is an AI-native command-line interface that connects AI coding assistants — Claude Code, Cursor, Wukong, Codex, and others — directly to DingTalk Yida's low-code platform. It gives AI agents a stable, predictable set of commands that cover the entire Yida application lifecycle: creating apps and forms, configuring approval workflows, generating and publishing custom pages, querying data, managing HTTP connectors, and deploying through the Yida platform. Developers who already use an AI coding assistant can drop OpenYida into their existing workflow and start building real, production-grade Yida applications from nothing more than a chat message.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Natural Language → App" icon="wand-magic-sparkles">
+    Describe your requirements in plain language and your AI assistant translates them into a complete Yida application — forms, workflows, pages, and all — without any manual designer work.
+  </Card>
+  <Card title="Full App Lifecycle" icon="arrow-rotate-right">
+    OpenYida covers every stage of Yida development: create, update, export, import, publish, share, and diagnose. You never need to leave your terminal or chat window.
+  </Card>
+  <Card title="MCP Support" icon="plug">
+    OpenYida ships a built-in Model Context Protocol (MCP) server, making it compatible with any MCP-aware AI tool. Claude Code, Cursor, VS Code, and Wukong all work out of the box.
+  </Card>
+  <Card title="Native DingTalk Integration" icon="bell">
+    The apps OpenYida builds are native Yida applications. Your team can keep editing them in the Yida visual designer, and they inherit all enterprise security controls, role-based permissions, and DingTalk notification hooks.
+  </Card>
+</CardGroup>
+
+## How It Works
+
+Getting from a natural-language idea to a live Yida app takes five steps.
+
+<Steps>
+  <Step title="Install OpenYida">
+    Run `npm install -g openyida` to add the `openyida` (or `yida`) command to your PATH. No other global configuration is required at this stage.
+  </Step>
+  <Step title="Log In">
+    Run `openyida login` to open the DingTalk OAuth authorization page. OpenYida receives the callback, exchanges the authorization code for tokens, and stores them in a local project cache. For CI or headless environments, you can inject tokens via environment variables instead.
+  </Step>
+  <Step title="Connect Your AI Tool">
+    Start the OpenYida MCP server with `openyida mcp` and register it in your AI assistant's configuration. In Wukong, upload the pre-built skills package instead. See the [MCP Integration guide](/integrations/mcp) for step-by-step instructions for each supported tool.
+  </Step>
+  <Step title="Describe Your App">
+    Open a chat in your AI assistant and describe what you want to build — a CRM system, an approval workflow, a public landing page, or anything else. The assistant calls OpenYida commands to create and configure each component.
+  </Step>
+  <Step title="Your App Goes Live">
+    OpenYida returns the Yida app URL. The app is fully native, visible in the Yida designer, and ready for your team to use. You can continue refining it by chatting with your AI assistant or editing it directly in Yida.
+  </Step>
+</Steps>
+
+## What You Can Build
+
+OpenYida supports a wide range of Yida application types. Here are some common examples:
+
+- **CRM systems** with customer, contact, opportunity, and follow-up forms
+- **HR and approval workflows** such as leave requests, expense reimbursements, and purchase orders
+- **IPD and project management** flows with multi-stage approval nodes and assignee routing
+- **Data dashboards** that display live form data, KPIs, and charts on a custom page
+- **Public landing pages** and product showcases hosted on a Yida short URL
+- **Internal workbench portals** that aggregate tasks, notifications, and quick-action links
+- **Integration automation flows** that sync data with external APIs when a form record is created or updated
+- **Report pages** with configurable chart types backed by Yida form data
+
+## Requirements
+
+Before you install OpenYida, make sure your environment meets the following prerequisites:
+
+- **Node.js 18 or later.** OpenYida uses modern JavaScript features and requires the Long-Term Support release of Node.js 18 at minimum. Run `node --version` to check.
+- **A DingTalk or Yida account.** You need an active DingTalk account with access to at least one Yida organization to log in and create apps. If you need to use the international (Global YiDA) environment, your account must have access to `yidaapps.com`.
+- **An AI coding assistant (recommended).** OpenYida works best when paired with a supported AI tool such as Claude Code, Cursor, Wukong, Codex, or VS Code with a language model extension. You can also run OpenYida commands manually from a terminal.
+
+<Note>
+  Ready to install and build your first app? Follow the [Quickstart guide](/quickstart) for a step-by-step walkthrough that takes less than five minutes.
+</Note>

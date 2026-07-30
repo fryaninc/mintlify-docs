@@ -1,0 +1,106 @@
+---
+title: "OpenYida Environment Variables and Configuration"
+sidebarTitle: "Env Variables"
+description: "Configure OpenYida with environment variables for headless CI usage, custom locales, and update notifications. Reference for all supported variables."
+---
+
+OpenYida reads environment variables for headless operation and customization. In interactive use you authenticate with `openyida login` and the CLI handles everything else. In CI/CD pipelines — where there is no browser for OAuth — you inject tokens directly via environment variables instead. The same variables also control the UI language, locale for resource names, and update-check behavior.
+
+## Variable Reference
+
+| Variable | Purpose | Example value |
+|---|---|---|
+| `OPENYIDA_ACCESS_TOKEN` | Inject an access token for headless or CI use, bypassing the interactive login flow | `eyJ...` |
+| `OPENYIDA_REFRESH_TOKEN` | Inject a refresh token alongside the access token so OpenYida can renew the session automatically | `eyJ...` |
+| `OPENYIDA_LANG` | Set the CLI UI language. Falls back through `en → zh` if the requested language pack is unavailable | `en` or `zh` |
+| `OPENYIDA_LOCALE_DIR` | Path to a directory containing custom language pack `.js` files (e.g. `ja.js`, `fr.js`) | `/path/to/locales` |
+| `OPENYIDA_CONTENT_LOCALE` | Default locale used when naming Yida resources such as apps, forms, and pages | `zh_CN` or `en_US` |
+| `OPENYIDA_SKIP_UPDATE_CHECK` | Set to `1` to suppress the version update notification on every command run | `1` |
+
+## Using Tokens in CI
+
+In automated environments you cannot run `openyida login` interactively. Instead, export your tokens as environment variables before calling any OpenYida command.
+
+```bash
+export OPENYIDA_ACCESS_TOKEN="eyJ..."
+export OPENYIDA_REFRESH_TOKEN="eyJ..."
+
+openyida app-list
+openyida create-app "CI Test App"
+```
+
+### GitHub Actions Example
+
+Store your tokens as [GitHub Actions secrets](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions) and expose them in your workflow:
+
+```yaml
+name: Deploy Yida App
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install OpenYida
+        run: npm install -g openyida
+
+      - name: Build and publish custom page
+        env:
+          OPENYIDA_ACCESS_TOKEN: ${{ secrets.OPENYIDA_ACCESS_TOKEN }}
+          OPENYIDA_REFRESH_TOKEN: ${{ secrets.OPENYIDA_REFRESH_TOKEN }}
+          OPENYIDA_SKIP_UPDATE_CHECK: "1"
+        run: |
+          openyida publish pages/src/dashboard.canvas.jsx APP_XXX PAGE_XXX
+```
+
+<Warning>
+  Never commit access tokens or refresh tokens to source control. Anyone with read access to your repository can use a leaked token to create, modify, or delete Yida applications in your organization. Store tokens in your CI platform's secrets manager (GitHub Actions Secrets, GitLab CI/CD Variables, AWS Secrets Manager, etc.) and rotate them regularly. The same rule applies to `.env` files — add them to `.gitignore` and never check them in.
+</Warning>
+
+## Custom Language Packs
+
+The OpenYida CLI ships with `en` and `zh` UI language packs built in. Additional language packs (`ja.js`, `fr.js`, `de.js`, etc.) are optional and can be loaded from an external directory.
+
+<Steps>
+  <Step title="Create a locale directory">
+    Create a directory to hold your language pack files:
+
+    ```bash
+    mkdir -p ~/openyida-locales
+    ```
+  </Step>
+  <Step title="Add language pack files">
+    Place the language pack JavaScript files (e.g. `ja.js`, `fr.js`) into the directory. These files export a flat key-value object of UI strings.
+  </Step>
+  <Step title="Point OpenYida to the directory">
+    Set `OPENYIDA_LOCALE_DIR` to the directory path and `OPENYIDA_LANG` to the desired language code:
+
+    ```bash
+    export OPENYIDA_LOCALE_DIR="$HOME/openyida-locales"
+    export OPENYIDA_LANG="ja"
+    ```
+  </Step>
+</Steps>
+
+If the requested language pack file is not found in the directory, OpenYida falls back through `en → zh` so the CLI always remains usable.
+
+## Content Locale
+
+The `OPENYIDA_CONTENT_LOCALE` variable sets the default locale used when naming Yida resources. This is particularly important for Global YiDA apps, which display labels in English or Japanese rather than Chinese.
+
+```bash
+export OPENYIDA_CONTENT_LOCALE="en_US"
+openyida create-app "Expense Report" --locale en_US
+```
+
+You can also pass `--locale` directly on individual creation commands to override the environment variable for a single call. Supported values are `zh_CN`, `en_US`, and `ja_JP`.

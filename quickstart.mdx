@@ -1,47 +1,125 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Get Started with OpenYida in 5 Minutes"
+sidebarTitle: "Quickstart"
+description: "Install OpenYida, authenticate with your Yida account, connect your AI assistant, and build your first app from a natural language prompt."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+This guide walks you through everything you need to go from a fresh machine to a published, production-ready DingTalk Yida application built entirely from a natural-language prompt. By the end you will have OpenYida installed, your Yida account authenticated, your AI coding assistant connected, and your first app live inside your Yida organization.
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+  <Step title="Install OpenYida">
+    Install OpenYida globally so the `openyida` command is available in any directory. OpenYida also registers a `yida` alias, so both commands work identically.
+
+    <CodeGroup>
+      ```bash npm
+      npm install -g openyida
+      ```
+
+      ```bash yarn
+      yarn global add openyida
+      ```
+
+      ```bash pnpm
+      pnpm add -g openyida
+      ```
+    </CodeGroup>
+
+    OpenYida requires **Node.js 18 or later**. If you are unsure which version you have, run `node --version` before installing.
+
+    If you use **Wukong**, skip the npm install. Download the latest `.zip` skill package from [GitHub Releases](https://github.com/openyida/openyida/releases), open Wukong, go to **Skill Center → Upload Skill**, and select the downloaded package.
+  </Step>
+
+  <Step title="Verify the Installation">
+    Confirm the CLI installed correctly and check that your environment is ready.
 
     ```bash
-    npm install your-package
+    openyida --version
+    ```
+
+    Then run the built-in diagnostics command to catch any environment issues before you log in:
+
+    ```bash
+    openyida doctor
+    ```
+
+    `openyida doctor` checks your Node.js version, inspects workspace paths, and reports any configuration problems it finds. Pass `--fix` to automatically resolve common issues:
+
+    ```bash
+    openyida doctor --fix
     ```
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+
+  <Step title="Log In to Your Yida Account">
+    Authenticate OpenYida with your DingTalk or Yida account. Running `openyida login` opens the DingTalk OAuth authorization page in your default browser, waits for you to approve the request, then automatically receives the callback and stores your `access_token` and `refresh_token` in a local project cache.
 
     ```bash
-    your-cli init
+    openyida login
     ```
+
+    You will see a confirmation message in the terminal once the tokens are saved. You do not need to copy or paste any tokens manually.
+
+    **International or Alibaba-internal environments:** If your Yida organization is on Global YiDA (`yidaapps.com`) or the Alibaba intranet, pass the appropriate flag:
+
+    ```bash
+    # Global YiDA (international)
+    openyida login --intl
+
+    # Alibaba intranet Yida
+    openyida login --alibaba
+    ```
+
+    To verify your login status at any time, run:
+
+    ```bash
+    openyida auth status
+    ```
+
+    For headless or CI environments where a browser is not available, see the [Authentication guide](/authentication) for token injection via environment variables.
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+
+  <Step title="Connect Your AI Tool">
+    OpenYida ships a built-in MCP (Model Context Protocol) server that lets any MCP-aware AI assistant call OpenYida commands on your behalf. Start the server with:
 
     ```bash
-    your-cli start
+    openyida mcp
     ```
+
+    Then register the server URL in your AI tool's MCP settings. Full configuration instructions for Claude Code, Cursor, VS Code, and Wukong are available in the [MCP Integration guide](/integrations/mcp).
+
+    Once connected, your AI assistant can read your Yida schema, create forms, configure workflows, generate pages, and publish apps — all by interpreting the natural-language messages you type in the chat.
+  </Step>
+
+  <Step title="Build Your First App">
+    Open a chat window in your connected AI assistant and describe the app you want. Be as specific or as general as you like — the AI will ask for clarification if it needs more detail.
+
+    Here is an example prompt to get you started:
+
+    ```text
+    Create a simple leave request app with an approval workflow.
+    The form should have fields for employee name, department,
+    leave type (annual/sick/personal), start date, end date,
+    and reason. The approval flow should route to the employee's
+    direct manager.
+    ```
+
+    The AI assistant will call OpenYida commands to:
+
+    1. Create a new Yida application
+    2. Build the leave request form with the fields you described
+    3. Configure the approval workflow with the routing logic
+    4. Publish the app to your Yida organization
+
+    When the process completes, OpenYida returns a direct link to your new app:
+
+    ```
+    ✅ App created successfully.
+    🔗 https://www.aliwork.com/o/your-org/APP_XXXXXXXXX
+    ```
+
+    Open the link to see your app running live inside Yida. You can continue refining it by sending follow-up messages to your AI assistant, or by opening the Yida visual designer to make manual edits.
   </Step>
 </Steps>
 
 <Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
-
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
+  Want to understand what happens under the hood between your prompt and the live app URL? Read the [How It Works](/concepts/how-it-works) guide for a detailed explanation of the full application lifecycle.
 </Tip>

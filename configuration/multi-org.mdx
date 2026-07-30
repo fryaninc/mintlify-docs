@@ -1,0 +1,114 @@
+---
+title: "Manage Multiple Yida Organizations with OpenYida"
+sidebarTitle: "Multi-Org"
+description: "Switch between multiple DingTalk organizations, use per-command corp IDs, and configure different Yida environments (standard, Alibaba intranet, Global)."
+---
+
+If you belong to multiple DingTalk organizations — for example a main company org and a partner or sandbox org — OpenYida lets you manage them all from a single CLI installation. You can list available organizations, switch the active one globally, or override the org on a per-command basis without changing your default session.
+
+## List Organizations
+
+See all organizations associated with your authenticated DingTalk account:
+
+```bash
+openyida org list
+```
+
+The command prints each organization's name and `corpId`. Keep the `corpId` handy — you will use it to switch orgs or to target a specific org in automation scripts.
+
+## Switch Organization
+
+Persist a new active organization for all future commands:
+
+```bash
+openyida org switch --corpId <corpId>
+```
+
+OpenYida re-authenticates against the selected organization via an OAuth re-login flow, then stores the resulting token session as the new default. Subsequent commands such as `openyida app-list` or `openyida create-app` will target this org until you switch again.
+
+## Per-Command Org Override
+
+Use `--corp-id` on any individual command to target a specific organization for that single call without changing your default session. This is ideal for scripts that need to operate across multiple orgs in a single run.
+
+```bash
+openyida app-list --corp-id <corpId>
+openyida create-app "Budget Tracker" --corp-id <corpId>
+openyida data query form APP_XXX FORM_XXX --corp-id <corpId>
+```
+
+<Tip>
+  Run `openyida env` to see which Yida environment and organization is currently active before executing a sequence of commands. This is especially useful at the start of a CI job or an AI agent session to confirm the context is correct.
+</Tip>
+
+## Yida Environments
+
+OpenYida supports several distinct Yida deployment environments. Use the corresponding flag on login or any login-required command to target the right environment.
+
+| Flag | Environment | Notes |
+|---|---|---|
+| *(default, no flag)* | Standard Yida / AliWork | `https://www.aliwork.com` |
+| `--alibaba` | Alibaba intranet Yida | `https://yida-group.alibaba-inc.com` |
+| `--intl` / `--overseas` / `--global` | Global YiDA | `https://www.yidaapps.com` with DingTalk International OAuth |
+| `--yidaapps` | Yidaapps environment | Alternative global entry point |
+
+**Log in to a specific environment:**
+
+```bash
+# Alibaba intranet
+openyida login --alibaba
+
+# Global YiDA
+openyida login --intl
+
+# Standard Yida (default)
+openyida login
+```
+
+Each environment stores its token session in a separate file (e.g. `auth-token-alibaba.json`, `auth-token-intl.json`), so you can be authenticated in multiple environments simultaneously without one session overwriting another.
+
+## Multi-Environment CI Setup
+
+When your CI pipeline needs to deploy to more than one Yida environment, use separate token pairs per environment and activate the right set for each job step.
+
+```yaml
+name: Multi-Environment Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy-standard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g openyida
+      - name: Deploy to standard Yida
+        env:
+          OPENYIDA_ACCESS_TOKEN: ${{ secrets.YIDA_STD_ACCESS_TOKEN }}
+          OPENYIDA_REFRESH_TOKEN: ${{ secrets.YIDA_STD_REFRESH_TOKEN }}
+          OPENYIDA_SKIP_UPDATE_CHECK: "1"
+        run: openyida publish pages/src/dashboard.canvas.jsx APP_XXX PAGE_XXX
+
+  deploy-global:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g openyida
+      - name: Deploy to Global YiDA
+        env:
+          OPENYIDA_ACCESS_TOKEN: ${{ secrets.YIDA_INTL_ACCESS_TOKEN }}
+          OPENYIDA_REFRESH_TOKEN: ${{ secrets.YIDA_INTL_REFRESH_TOKEN }}
+          OPENYIDA_SKIP_UPDATE_CHECK: "1"
+        run: openyida publish pages/src/dashboard.canvas.jsx APP_YYY PAGE_YYY --intl
+```
+
+For non-interactive automation that targets multiple orgs within the same environment, combine `OPENYIDA_ACCESS_TOKEN` with explicit `--corp-id` flags:
+
+```bash
+# Deploy the same page to two organizations in the same environment
+openyida publish pages/src/home.canvas.jsx APP_AAA PAGE_AAA --corp-id corp_001
+openyida publish pages/src/home.canvas.jsx APP_BBB PAGE_BBB --corp-id corp_002
+```
+
+This pattern is useful for managed service providers or platform teams that maintain a single Yida app template deployed across multiple customer organizations.

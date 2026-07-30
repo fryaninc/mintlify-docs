@@ -1,0 +1,177 @@
+---
+title: "Create Data Reports and Charts in Yida"
+sidebarTitle: "Reports"
+description: "Use openyida create-report and append-chart to build native Yida reports with bar charts, pie charts, and aggregate table visualizations."
+---
+
+Yida's native report engine performs server-side data aggregation across form submissions, so your charts and tables always reflect complete and accurate data regardless of how many records exist. OpenYida gives you CLI commands to create reports, append chart components, and manage aggregate tables — so your AI assistant can scaffold a full analytics layer for any application without opening the visual designer.
+
+## Create a report
+
+Use `openyida create-report` to create a new report page bound to a specific form's data. Provide a chart configuration JSON file that describes the report layout and the initial chart components.
+
+```bash
+openyida create-report APP_PBXXXXXXXXXX \
+  "Sales Overview" \
+  .cache/openyida/sales/sales-report.json
+```
+
+A minimal report configuration file looks like this:
+
+```json
+{
+  "reportName": "Sales Overview",
+  "formUuid": "FORM-XXXXXXXXXXXXXXXX",
+  "charts": [
+    {
+      "title": "Deals by Stage",
+      "type": "bar",
+      "cubeCode": "FORM_XXXXXXXXXXXXXXXX",
+      "xField": {
+        "fieldCode": "selectField_stage_value",
+        "aliasName": "Stage",
+        "dataType": "STRING",
+        "aggregateType": "NONE"
+      },
+      "yField": [
+        {
+          "fieldCode": "pid",
+          "aliasName": "Count",
+          "dataType": "STRING",
+          "aggregateType": "COUNT"
+        }
+      ]
+    }
+  ]
+}
+```
+
+<Note>
+  The `cubeCode` uses underscores where `formUuid` uses hyphens. For example, `FORM-AB4ACB9DD12C470D8` becomes `FORM_AB4ACB9DD12C470D8`. OpenYida normalizes this automatically, but using the underscore format in your config files avoids any ambiguity.
+</Note>
+
+The command returns a `reportId` (e.g. `REPORT-XXXXXXXXXX`). Save this value — you need it to append additional charts.
+
+## Append charts
+
+Add more chart components to an existing report with `openyida append-chart`:
+
+```bash
+openyida append-chart APP_PBXXXXXXXXXX REPORT-XXXXXXXXXX \
+  .cache/openyida/sales/extra-charts.json
+```
+
+The chart configuration format follows the same schema as the `charts` array inside `create-report`. Supported chart types include:
+
+| Type | Description |
+|------|-------------|
+| `indicator` | KPI indicator card with aggregate value |
+| `bar` | Vertical or horizontal bar chart |
+| `line` | Line chart for trend analysis |
+| `pie` | Pie or donut chart for proportional data |
+| `area` | Area chart (filled line) |
+| `combo` | Combined bar and line chart |
+| `gauge` | Gauge / dial chart for single-metric progress |
+| `pivot` | Cross-pivot table for multi-dimensional analysis |
+| `table` | Flat aggregate table |
+| `funnel` | Funnel chart for conversion stages |
+| `radar` | Radar / spider chart |
+| `map` | Geographic map chart |
+| `wordCloud` | Word cloud visualization |
+| `heatmap` | Heat map for density patterns |
+
+### Field code suffix rules
+
+When referencing fields in chart configurations, some field types require a `_value` suffix:
+
+| Field type | `fieldCode` format | Example |
+|------------|-------------------|---------|
+| `SelectField` | `<id>_value` | `selectField_stage_value` |
+| `EmployeeField` | `<id>_value` | `employeeField_owner_value` |
+| `TextField` | `<id>` (no suffix) | `textField_name` |
+| `NumberField` | `<id>` (no suffix) | `numberField_amount` |
+| `DateField` | `<id>` (no suffix) | `dateField_closedAt` |
+| Built-in `pid` | `pid` | Use for `COUNT` aggregation |
+
+## Aggregate tables
+
+Aggregate tables (called `virtualView` internally) provide cross-form pivot analysis beyond single-form reports. Use the `openyida aggregate-table` command group to manage them:
+
+<Steps>
+  <Step title="List existing aggregate tables">
+    ```bash
+    openyida aggregate-table list APP_PBXXXXXXXXXX
+    ```
+  </Step>
+  <Step title="Create an empty aggregate table">
+    ```bash
+    openyida aggregate-table create-empty APP_PBXXXXXXXXXX "Monthly Sales Summary"
+    ```
+  </Step>
+  <Step title="Inspect the table schema">
+    ```bash
+    openyida aggregate-table inspect APP_PBXXXXXXXXXX <virtualViewId>
+    ```
+  </Step>
+  <Step title="Preview the aggregated data">
+    ```bash
+    openyida aggregate-table preview APP_PBXXXXXXXXXX <virtualViewId>
+    ```
+  </Step>
+  <Step title="Save and publish">
+    ```bash
+    openyida aggregate-table save APP_PBXXXXXXXXXX <virtualViewId> \
+      .cache/openyida/sales/aggregate-config.json
+
+    openyida aggregate-table publish APP_PBXXXXXXXXXX <virtualViewId>
+    ```
+  </Step>
+</Steps>
+
+## Advanced visualizations with ECharts
+
+For data screens, custom color themes, drilldown interactions, or animated charts that go beyond native report components, build a Code Canvas custom page with ECharts. The recommended architecture keeps native reports as the data layer and ECharts as the presentation layer:
+
+```
+Yida Form (data entry)
+    ↓
+Native Report (server-side aggregation via create-report)
+    ↓
+ECharts Custom Page (frontend visualization via generate-page data-screen)
+```
+
+Generate the data screen canvas page:
+
+```bash
+openyida generate-page data-screen \
+  --theme-profile yida-app-theme \
+  --spec .cache/openyida/sales/screen-spec.json \
+  --output pages/src/sales-screen.canvas.jsx \
+  --compile
+```
+
+Inside the page, fetch aggregated data from the native report API using `utils.yida` and pass it to ECharts `setOption()`. This approach handles any data volume correctly because aggregation happens server-side.
+
+<Tip>
+  Use native reports (`openyida create-report`) for standard business statistics that non-technical users need to browse in the Yida designer. Switch to ECharts custom pages only when you need custom color palettes, animated transitions, real-time refresh, or complex interactivity like drilldowns and cross-filter linking.
+</Tip>
+
+## Entity-relationship diagrams
+
+To visualize how the forms and data models in your application relate to each other, run:
+
+```bash
+# Output as a Mermaid diagram (paste into any Mermaid renderer)
+openyida er APP_PBXXXXXXXXXX --format mermaid
+
+# Output as structured JSON
+openyida er APP_PBXXXXXXXXXX --format json
+
+# Write to a file
+openyida er APP_PBXXXXXXXXXX --format mermaid --output .cache/openyida/sales/er-diagram.md
+
+# Include system fields and custom page nodes
+openyida er APP_PBXXXXXXXXXX --include-system --include-pages
+```
+
+The ER diagram shows each form as an entity, its fields as attributes, and `AssociationFormField` links as relationships between entities. This is useful for understanding a complex multi-form application before writing page or workflow code.

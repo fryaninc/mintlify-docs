@@ -1,0 +1,111 @@
+---
+title: "openyida login — Authenticate with Your Yida Account"
+sidebarTitle: "login"
+description: "openyida login opens a browser for DingTalk OAuth. openyida logout clears your session. openyida auth status checks token validity. Key flags: --alibaba, --intl."
+---
+
+The `login` command authenticates you with your DingTalk or Yida account using OAuth token mode. When you run it, OpenYida opens the DingTalk OAuth authorization page in your browser, waits for the local loopback callback, exchanges the authorization code with the Yida server, and stores the resulting `access_token` and `refresh_token` in your project's local cache. You only need to log in once per project; OpenYida refreshes your token automatically during normal use.
+
+## Commands
+
+### `openyida login`
+
+Opens a browser window to the DingTalk OAuth authorization page and completes the token exchange automatically.
+
+```bash
+openyida login
+```
+
+You can pass a target Yida entry URL directly to select the matching environment:
+
+```bash
+# Standard Yida (default)
+openyida login
+
+# Alibaba intranet Yida
+openyida login https://yida-group.alibaba-inc.com/
+openyida login --alibaba
+
+# Global YiDA (International)
+openyida login --intl
+```
+
+### `openyida logout`
+
+Clears the cached tokens for the current environment. After logging out, any command that requires authentication will prompt you to log in again.
+
+```bash
+openyida logout
+```
+
+### `openyida auth status`
+
+Displays your current authentication state, the active environment, and token expiry information. Use this to confirm you are logged in before starting a long build session.
+
+```bash
+openyida auth status
+```
+
+**Example output:**
+
+```
+✔ Authenticated
+  Environment : standard (https://www.aliwork.com)
+  User        : 九神 (userId: manager7350)
+  Corp        : Alibaba Group (corpId: ding1234abcd)
+  Token expiry: 2026-09-01 10:30:00 (refreshes automatically)
+  Token file  : .cache/openyida/auth-token.json
+```
+
+### `openyida auth refresh`
+
+Forces an immediate refresh of your access token without waiting for it to expire. Useful when you suspect a token has been invalidated externally.
+
+```bash
+openyida auth refresh
+```
+
+## Flags
+
+| Flag | Description |
+|------|-------------|
+| `--alibaba` | Target the Alibaba intranet Yida environment (`yida-group.alibaba-inc.com`). Tokens are stored in `auth-token-alibaba.json`. |
+| `--intl` / `--overseas` / `--global` | Target the Global YiDA environment (`www.yidaapps.com`) with DingTalk International OAuth at `login.dingtalk.io`. |
+| `--check-only` | Validate the current token without opening a browser. Combine with `--json` for machine-readable output. |
+| `--json` | Output the result as JSON. |
+| `--client-id <clientId>` | Override the OAuth client ID for custom DingTalk application registrations. |
+| `--endpoint <url>` | Override the Yida API base URL for private deployments. |
+
+## Environment Variable Overrides
+
+You can bypass interactive login by injecting tokens directly as environment variables. OpenYida reads these at startup and skips the token file lookup.
+
+| Variable | Description |
+|----------|-------------|
+| `OPENYIDA_ACCESS_TOKEN` | A valid Yida OAuth access token. |
+| `OPENYIDA_REFRESH_TOKEN` | A valid Yida OAuth refresh token used to renew the access token automatically. |
+
+```bash
+export OPENYIDA_ACCESS_TOKEN="your-access-token"
+export OPENYIDA_REFRESH_TOKEN="your-refresh-token"
+openyida auth status
+```
+
+<Note>
+**Headless / CI environments:** Use `OPENYIDA_ACCESS_TOKEN` and `OPENYIDA_REFRESH_TOKEN` to authenticate without a browser. Generate a long-lived token from your DingTalk developer console, set both variables in your CI secrets store, and OpenYida will use them automatically. Do not hard-code tokens in source files. Combine with `--check-only --json` in a preflight step to abort the pipeline early if the token is expired.
+
+```bash
+# CI preflight check
+openyida login --check-only --json
+```
+</Note>
+
+## Checking Login State
+
+Use `openyida env` to see the full environment snapshot including active organization, project root, and login state all in one call:
+
+```bash
+openyida env --json
+```
+
+Use `openyida agent-capabilities --summary-json` to get a compact machine-readable summary intended for AI agent bootstrapping — it includes version, login state, workspace paths, and the command manifest digest.

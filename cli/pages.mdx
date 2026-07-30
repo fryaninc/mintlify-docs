@@ -1,0 +1,244 @@
+---
+title: "Page Commands: create-page, generate-page, publish"
+sidebarTitle: "Pages"
+description: "Reference for openyida create-page, generate-page, build-page, check-page, compile, and publish. Build and deploy custom JSX pages to Yida."
+---
+
+Custom pages let you deliver rich, interactive UI experiences inside a Yida application — dashboards, portals, landing pages, approval consoles, and more. OpenYida provides a full local development pipeline: you can generate a page from a curated template, write or edit JSX locally, lint it against Yida runtime rules, compile it to ES5, and publish the result to a live Yida app — all without leaving the terminal.
+
+<Warning>
+React Hooks (`useState`, `useEffect`, `useContext`, and so on) are **not supported** in the Yida page runtime. Use Yida's built-in state management APIs and lifecycle methods instead. Running `openyida check-page` before publish will catch unsupported patterns early.
+</Warning>
+
+---
+
+## `openyida create-page`
+
+Creates a blank custom display page inside an application and returns its `formUuid`. The blank page is a starting point; you then write JSX locally and publish it with `openyida publish`.
+
+**Syntax**
+
+```bash
+openyida create-page <appType> "<name>" [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--mode <mode>` | Page mode hint, e.g. `dashboard` |
+| `--locale <code>` | Page locale: `zh_CN`, `en_US`, or `ja_JP` |
+| `--open` / `--no-open` | Open the new page in the browser after creation |
+
+**Example**
+
+```bash
+openyida create-page APP_ABCD1234 "Sales Dashboard" --mode dashboard
+```
+
+The command prints the new `formUuid` (for example `FORM-PAGE-XXXX`). Pass this value to `openyida publish` when you are ready to deploy.
+
+---
+
+## `openyida generate-page`
+
+Generates a complete JSX page source file from a curated template. The command turns a structured spec into a Page IR, renders the template, writes a `.openyida-page.json` manifest alongside the source file, and optionally compiles the result immediately. Use this as your starting point for any new custom page.
+
+**Syntax**
+
+```bash
+openyida generate-page <template> [options]
+```
+
+**Available templates**
+
+| Template | Best for |
+|----------|----------|
+| `official-homepage` | Brand, product, and law-firm official sites |
+| `data-screen` | Immersive full-screen monitoring dashboards |
+| `dashboard-overview` | Business summary dashboards with KPI cards |
+| `workbench-home` | Task-entry workbench homepages |
+| `business-list` | List management pages with search and filters |
+| `detail-profile` | Single-object detail / profile pages |
+| `split-pane-detail` | Left-list / right-detail processing consoles |
+| `portal-shell-home` | In-page portal shells |
+| `todo-mvc` | Full-interaction smoke page with events, state, filtering, and localStorage |
+
+**Key options**
+
+| Flag | Description |
+|------|-------------|
+| `--output <path>` | Output JSX file path (use `.canvas.jsx` for Code Canvas, `.oyd.jsx` for 普通自定义页面) |
+| `--spec <file>` | Structured spec JSON describing page content and assets |
+| `--scene <scene>` | Visual scene hint: `workbench`, `dashboard`, `list`, `detail`, `landing`, or `screen` |
+| `--theme-profile <name>` | Theme profile name or JSON; use `yida-app-theme` for standard Yida application styling |
+| `--theme-scope <scope>` | `page` (inject theme into page root only) or `app` (also update the application shell) |
+| `--visual-profile <name>` | Visual direction profile, preserved in source comments and the manifest |
+| `--compile` | Compile the generated JSX to ES5 immediately after generation |
+| `--resolve-assets` | Verify public image URLs declared in the spec |
+| `--upload-assets` | Mirror verified or local images to CDN when CDN is configured |
+
+**Examples**
+
+<CodeGroup>
+
+```bash Data screen
+openyida generate-page data-screen \
+  --theme-profile yida-app-theme \
+  --output pages/src/data-screen.canvas.jsx \
+  --compile
+```
+
+```bash Official homepage with assets
+openyida generate-page official-homepage \
+  --theme-profile yida-app-theme \
+  --spec .cache/openyida/page-specs/official-home.json \
+  --resolve-assets \
+  --upload-assets \
+  --output pages/src/official-home.canvas.jsx \
+  --compile
+```
+
+```bash Workbench with custom spec
+openyida generate-page workbench-home \
+  --scene workbench \
+  --theme-profile yida-app-theme \
+  --theme-scope page \
+  --spec .cache/openyida/page-specs/home.json \
+  --output pages/src/home.canvas.jsx \
+  --compile
+```
+
+```bash Split-pane detail console
+openyida generate-page split-pane-detail \
+  --theme-profile yida-app-theme \
+  --output pages/src/split-pane-detail.canvas.jsx \
+  --compile
+```
+
+</CodeGroup>
+
+<Tip>
+The `.openyida-page.json` manifest generated alongside your JSX file records known blocks and visual constraints. This makes follow-up AI edits safer — your AI assistant can update named blocks instead of rewriting the entire file from scratch.
+</Tip>
+
+---
+
+## `openyida build-page`
+
+Builds a Yida-compatible page schema from a local JSX source file. Use this to validate that your JSX will translate correctly to a Yida schema before you publish it.
+
+**Syntax**
+
+```bash
+openyida build-page <sourceFile> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--output <file>` | Write the built schema to a file |
+| `--write` | Write the schema back next to the source file |
+
+**Example**
+
+```bash
+openyida build-page pages/src/dashboard.canvas.jsx --output .cache/openyida/dashboard-schema.json
+```
+
+---
+
+## `openyida check-page`
+
+Lints a JSX source file against Yida runtime rules. The linter checks for unsupported patterns (including React Hooks), invalid component usage, and common compatibility issues before you attempt a publish.
+
+**Syntax**
+
+```bash
+openyida check-page <src> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--compat` | Enable additional compatibility checks for older Yida runtime versions |
+
+**Example**
+
+```bash
+openyida check-page pages/src/dashboard.canvas.jsx
+```
+
+Run `check-page` as part of your local development loop before every publish. It is significantly faster than a full compile-and-deploy cycle.
+
+---
+
+## `openyida compile`
+
+Compiles a Yida JSX page to ES5 locally. Use this to verify that the compilation step succeeds and to inspect the output before pushing it to a live Yida environment.
+
+**Syntax**
+
+```bash
+openyida compile <src> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--output <path>` | Write the compiled output to a specific file |
+
+**Example**
+
+```bash
+openyida compile pages/src/dashboard.canvas.jsx --output .cache/openyida/dashboard-compiled.js
+```
+
+---
+
+## `openyida publish`
+
+Compiles a local JSX page and deploys it to a live Yida application in one step. This is the final step in the custom-page development workflow.
+
+**Syntax**
+
+```bash
+openyida publish <src> <appType> <formUuid> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--health-check` | Verify the page loads successfully in Yida after publishing |
+| `--force` | Publish even when the linter reports warnings |
+| `--canvas` | Explicitly target the Code Canvas runtime |
+| `--open` / `--no-open` | Open the published page in the browser after deploy |
+
+**Example**
+
+```bash
+openyida publish pages/src/dashboard.canvas.jsx APP_ABCD1234 FORM-PAGE-XXXX --health-check --open
+```
+
+<Note>
+`openyida publish` preserves existing custom page data sources by default. Before saving the new compiled schema, it reads the current page schema and merges the page-level `dataSource` with built-in `urlParams` and `timestamp` sources, so manually configured data sources are not deleted during republish.
+</Note>
+
+---
+
+## Page URL Patterns
+
+Once you publish a page, Yida serves it at a predictable URL. Use the patterns below to construct direct links for end users or to wire up DingTalk AppLinks.
+
+| Page Type | URL Pattern |
+|-----------|-------------|
+| App homepage | `{base_url}/{appType}/workbench` |
+| Form submission | `{base_url}/{appType}/submission/{formUuid}` |
+| Custom page | `{base_url}/{appType}/custom/{formUuid}` |
+| Public share | `{base_url}/o/{shortName}` |
+
+Replace `{base_url}` with your Yida environment base URL (for example `https://www.aliwork.com` for the standard public environment). Use `openyida verify-short-url` to check whether a short URL has been configured for a page.

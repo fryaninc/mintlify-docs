@@ -1,20 +1,73 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "OpenYida: Build Yida Apps with AI in Natural Language"
+sidebarTitle: "Home"
+description: "OpenYida is a CLI tool that connects your AI assistant to DingTalk Yida. Describe your app in plain language and let the AI build it for you."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+OpenYida is an AI-native CLI tool that bridges your AI coding assistant — Claude Code, Cursor, Wukong, Codex, and more — directly to DingTalk Yida's low-code platform. Instead of clicking through the Yida designer, you describe what you want to build in plain language and OpenYida translates those instructions into a fully functional, native Yida application. The result lives entirely inside your Yida organization, so your team can keep editing it in the Yida designer and deploy it through the existing enterprise security controls you already trust.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+## Explore the Docs
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn what OpenYida is, how it works under the hood, and what kinds of apps you can build with it.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install OpenYida, log in, connect your AI tool, and ship your first Yida app in under five minutes.
+  </Card>
+  <Card title="How It Works" icon="diagram-project" href="/concepts/how-it-works">
+    Understand the full lifecycle — from a natural-language prompt to a published, production-ready Yida app.
+  </Card>
+  <Card title="MCP Integration" icon="plug" href="/integrations/mcp">
+    Connect OpenYida to your AI coding assistant using the Model Context Protocol (MCP) server.
+  </Card>
+</CardGroup>
+
+## Get Up and Running
+
+Follow these four steps to go from zero to your first Yida app built by AI.
+
+<Steps>
+  <Step title="Install OpenYida">
+    Install the CLI globally with your preferred package manager so the `openyida` command is available everywhere on your machine.
+
+    ```bash
+    npm install -g openyida
+    ```
+  </Step>
+  <Step title="Log In">
+    Authenticate with your DingTalk or Yida account. OpenYida opens the DingTalk OAuth page in your browser, receives the callback, and stores tokens locally — no manual token copying required.
+
+    ```bash
+    openyida login
+    ```
+  </Step>
+  <Step title="Connect Your AI Tool">
+    Start the OpenYida MCP server and add it to your AI assistant (Claude Code, Cursor, Wukong, etc.) so the assistant can call OpenYida commands on your behalf.
+
+    ```bash
+    openyida mcp
+    ```
+  </Step>
+  <Step title="Describe Your App">
+    Open a chat with your AI assistant and tell it what you want to build. The AI will call OpenYida behind the scenes to create forms, configure workflows, generate pages, and return a live Yida URL.
+
+    ```text
+    Create a leave request app with an approval workflow for my team.
+    ```
+  </Step>
+</Steps>
+
+## What You Can Build
+
+<CardGroup cols={3}>
+  <Card title="Business Forms & Workflows" icon="file-lines">
+    Build approval workflows, purchase requests, HR onboarding forms, and multi-step process flows with automatic routing and notification.
+  </Card>
+  <Card title="Dashboards & Reports" icon="chart-bar">
+    Generate data dashboards, KPI summary pages, and visual reports that pull live data from your Yida forms and external APIs.
+  </Card>
+  <Card title="Customer-Facing Pages" icon="globe">
+    Create public landing pages, product showcases, and intake forms that you can share outside your organization via a short URL.
+  </Card>
+</CardGroup>

@@ -1,0 +1,171 @@
+---
+title: "Create Approval Workflows and Process Forms in Yida"
+sidebarTitle: "Workflows"
+description: "Build multi-step approval processes on top of Yida form submissions. Configure approvers by role, department, or manager hierarchy using OpenYida CLI."
+---
+
+Yida process forms combine a data-collection form with a structured approval workflow. Submitters fill in the form, and the submission travels through one or more approval nodes before it is finalized. OpenYida lets you create process forms and configure their approval flows entirely from the CLI, so your AI assistant can wire up a complete request-and-approval flow in minutes.
+
+## Create a process form
+
+`openyida create-process` is an all-in-one command that creates both the form schema and the approval flow definition in a single step. Provide the app identifier, a name, a fields JSON file, and a process configuration JSON file:
+
+```bash
+openyida create-process APP_PBXXXXXXXXXX \
+  "Leave Approval" \
+  .cache/openyida/hr/leave-fields.json \
+  .cache/openyida/hr/leave-process.json
+```
+
+On success the command returns a `formUuid` for the process form and a `processCode` for the workflow definition. Save both — you will need them to configure approvers, preview the flow, and query tasks.
+
+<Note>
+  Process forms are a distinct page type from regular forms. Their `formUuid` starts with `FORM-` like any other form, but the workflow engine tracks approvals against the associated `processCode`.
+</Note>
+
+## Configure approvers
+
+Use `openyida configure-process` to define or update the approval nodes on an existing process form. Pass the app type, the process form's `formUuid`, and a process configuration JSON file:
+
+```bash
+openyida configure-process APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  .cache/openyida/hr/leave-process.json
+```
+
+The process configuration file describes a list of nodes. Each node has a `type` (`approval`, `notify`, `branch`, etc.), a display name, and an `approver` block that controls who handles that step.
+
+```json
+{
+  "nodes": [
+    {
+      "type": "approval",
+      "name": "Line Manager Approval",
+      "approver": {
+        "type": "directManager"
+      }
+    },
+    {
+      "type": "approval",
+      "name": "HR Review",
+      "approver": {
+        "type": "role",
+        "roleId": "ROLE_HRXXXXXXX"
+      },
+      "multiApproverType": "any"
+    },
+    {
+      "type": "approval",
+      "name": "Final Sign-off",
+      "approver": {
+        "type": "user",
+        "users": [
+          { "id": "manager7350", "name": "Jane Smith" }
+        ],
+        "multiApproverType": "all"
+      }
+    }
+  ]
+}
+```
+
+### Approver types
+
+<CardGroup cols={2}>
+  <Card title="initiator" icon="user-check">
+    The person who submitted the form approves their own request. Useful for self-certification steps.
+  </Card>
+  <Card title="user" icon="users">
+    Specific named employees. Set `multiApproverType` to `any` (any one approves) or `all` (everyone must approve).
+  </Card>
+  <Card title="role" icon="id-badge">
+    All members of a specific Yida role. Useful when the responsible team changes over time.
+  </Card>
+  <Card title="deptManager" icon="building">
+    The manager of the submitter's department. Resolves dynamically at submission time.
+  </Card>
+  <Card title="directManager" icon="sitemap">
+    The submitter's direct line manager as defined in the DingTalk organizational chart.
+  </Card>
+</CardGroup>
+
+## Preview a process instance
+
+After configuring the approval flow, generate an HTML flowchart to verify the node layout before going live:
+
+```bash
+openyida process preview APP_PBXXXXXXXXXX PROC_INST_XXXXXXXXXX \
+  --output .cache/openyida/hr/leave-process-preview.html
+```
+
+Open the generated HTML file in a browser to see a visual diagram of the approval path, node labels, and transition conditions.
+
+## AI approval settings
+
+Yida supports AI-assisted approval, where a language model evaluates the submission and recommends an approval decision to the human approver. Configure this feature with `openyida ai-form-setting`:
+
+```bash
+# View current AI approval configuration
+openyida ai-form-setting get APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX
+
+# List available AI models
+openyida ai-form-setting models APP_PBXXXXXXXXXX
+
+# Enable AI-assisted approval and set the prompt
+openyida ai-form-setting enable APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX
+
+# Save a custom prompt for the AI approver
+openyida ai-form-setting save APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  --prompt "Review the leave request and check that the reason is valid, the dates do not overlap with a public holiday, and the employee has sufficient leave balance."
+
+# Disable AI-assisted approval
+openyida ai-form-setting disable APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX
+```
+
+## Query approval tasks
+
+Use `openyida task-center` to query the task inbox across all process forms in your organization:
+
+```bash
+# To-do tasks waiting for the current user's action
+openyida task-center todo
+
+# Tasks already processed by the current user
+openyida task-center processed
+
+# Tasks where the current user is CC'd
+openyida task-center cc
+```
+
+Add filters to narrow the results:
+
+```bash
+# Filter by a specific process form
+openyida task-center todo --form-uuid FORM-XXXXXXXXXXXXXXXX
+
+# Return results as JSON for downstream processing
+openyida task-center todo --json
+```
+
+## Process delegation
+
+When an approver goes out of office, configure a delegate to handle their approval tasks automatically:
+
+```bash
+# List current delegation rules
+openyida agent-center list
+
+# Create a delegation rule
+openyida agent-center create \
+  --agent-user "backup_approver_id" \
+  --start-time 1719705600000 \
+  --end-time 1720310400000
+
+# Cancel a delegation
+openyida agent-center cancel <delegationId>
+```
+
+Delegation start and end times use 13-digit millisecond timestamps, consistent with Yida's date field format.
+
+<Tip>
+  Combine a process form with a custom dashboard page for the best end-user experience. Create the approval form with `openyida create-process`, then build a workbench page with `openyida generate-page workbench-home` that surfaces pending tasks, submission history, and quick-launch buttons for each request type — all in one view.
+</Tip>

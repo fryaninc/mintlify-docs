@@ -1,0 +1,179 @@
+---
+title: "Yida App Model: Forms, Pages, and Workflows"
+sidebarTitle: "App Model"
+description: "Understand the building blocks of a Yida app — applications, form pages, custom pages, workflows, and connectors — and how OpenYida creates each one."
+---
+
+Every Yida application is assembled from a small set of composable building blocks. Understanding what each block does and how it maps to an OpenYida command will help you write better prompts for your AI assistant and give you a clear mental model of what gets created when you ask for a "CRM system" or an "approval workflow." The sections below walk through each building block from the top-level application container down to the HTTP connectors that tie Yida to the outside world.
+
+## Applications
+
+An **application** is the top-level container for everything else. It has a name, an optional description, an icon, a color theme, a layout mode, and a navigation sidebar that groups its pages. Users navigate to a Yida app through a URL of the form `https://www.aliwork.com/APP_XXX/…`, where `APP_XXX` is the application's unique identifier, called the `appType`.
+
+Your AI creates an application with:
+
+```bash
+openyida create-app "CRM"
+openyida create-app --name "CRM" --desc "Customer relationship management" --theme deepBlue
+```
+
+After creation, OpenYida returns the `appType`. Every subsequent command that adds content to the application — forms, pages, workflows — uses this `appType` to target the right container.
+
+You can update an existing app's name, layout, or theme at any time:
+
+```bash
+openyida update-app APP_XXX --name "CRM v2" --layout slide --theme deepBlue
+```
+
+## Form pages
+
+A **form page** is the primary way Yida stores structured data. Each form is a collection of typed fields — text inputs, dropdowns, date pickers, file attachments, association links to other forms, and more — rendered as a submission interface for end users. When a user submits a form, Yida creates a data record that is queryable, filterable, and usable in reports and workflows.
+
+Form pages support **19 business field types**, including:
+
+- `TextField` — single-line text
+- `TextareaField` — multi-line text
+- `NumberField` — numeric input
+- `SelectField` — single-choice dropdown
+- `MultiSelectField` — multi-choice dropdown
+- `DateField` / `CascadeDateField` — date and date-range pickers
+- `EmployeeField` — DingTalk member selector
+- `DepartmentSelectField` — department picker
+- `AssociationFormField` — link to records in another form
+- `AttachmentField` — file upload
+- `SerialNumberField` — auto-incrementing serial number
+
+Each form has a `formUuid` (for example `FORM_XXX`) that uniquely identifies it within its application. Individual fields receive generated IDs such as `textField_xxx` that you use when querying data, configuring permissions, or writing formula rules.
+
+Your AI creates a form with:
+
+```bash
+openyida create-form create APP_XXX "Customer" .cache/openyida/forms/customer-fields.json
+```
+
+To update an existing form's fields, your AI reads the current schema first and then applies changes:
+
+```bash
+openyida get-schema APP_XXX FORM_XXX
+openyida create-form update APP_XXX FORM_XXX .cache/openyida/forms/customer-changes.json
+```
+
+## Custom pages
+
+A **custom page** is an interactive, React-based display page inside your Yida application. Where form pages collect and store data, custom pages present it — as dashboards, portals, landing pages, data screens, or any other layout you need. Custom pages are authored as JSX source files, compiled locally by OpenYida, and published to the Yida platform.
+
+Your AI creates the page container in Yida and generates the source file in one flow:
+
+```bash
+openyida create-page APP_XXX "Sales Dashboard" --mode dashboard
+openyida generate-page dashboard-overview --theme-profile yida-app-theme \
+  --spec .cache/openyida/page-specs/dashboard.json \
+  --output pages/src/dashboard.canvas.jsx --compile
+openyida publish pages/src/dashboard.canvas.jsx APP_XXX FORM_XXX
+```
+
+### Two authoring modes
+
+<Tabs>
+  <Tab title="Code Canvas (recommended)">
+    Code Canvas is the modern custom page chain. Source files use the `.canvas.jsx` extension and run on the `@ali/vc-deep-yida` runtime. This is the default output of `generate-page` and the right choice for new pages.
+
+    Code Canvas pages have access to the full set of Yida native components — including member selectors, department pickers, attachment uploads, and portal bridges — through the `native-components-bridge` pattern.
+  </Tab>
+  <Tab title="Legacy JSX">
+    The legacy JSX chain (普通自定义页面) uses `.oyd.jsx` files and the older Jsx/JSX component path. Use this mode only when you need to target a Yida environment that does not yet support Code Canvas, or when you are maintaining an existing legacy page. Pass `--native` to `generate-page` or use the `.oyd.jsx` extension to activate it.
+  </Tab>
+</Tabs>
+
+OpenYida ships a library of built-in page templates you can pass to `generate-page`: `official-homepage`, `data-screen`, `dashboard-overview`, `workbench-home`, `business-list`, `detail-profile`, `split-pane-detail`, `portal-shell-home`, and more. Each template gives your AI a structural starting point that it can customize with your spec.
+
+## Workflows and approval processes
+
+A **workflow** (process) is a multi-step approval chain attached to a form. When a user submits a process form, Yida routes the submission through a series of approval nodes — each assigned to a specific user, role, department manager, or the submitter's direct report — before the record is finalized. Each node can require unanimous approval, first-approver wins, or sequential sign-off.
+
+Your AI creates a process form all-in-one:
+
+```bash
+openyida create-process APP_XXX "Purchase Request" \
+  .cache/openyida/process/fields.json \
+  .cache/openyida/process/process.json
+```
+
+The `process.json` file defines the node list. Each node specifies its type (`approval`, `notify`, `condition`), the approver assignment strategy, and any branching conditions. For example:
+
+```json
+{
+  "nodes": [
+    {
+      "type": "approval",
+      "name": "Manager Review",
+      "approver": {
+        "type": "directManager"
+      }
+    },
+    {
+      "type": "approval",
+      "name": "Finance Sign-off",
+      "approver": {
+        "type": "role",
+        "roleId": "finance-approvers"
+      }
+    }
+  ]
+}
+```
+
+To update an existing workflow's approval rules without recreating the form:
+
+```bash
+openyida configure-process APP_XXX FORM_XXX .cache/openyida/process/process.json
+```
+
+## Reports and charts
+
+A **report** is a native Yida analytics page that renders charts directly from form data. Reports live inside your application alongside form and custom pages, and they update automatically as new form submissions arrive.
+
+Your AI creates a report and adds charts to it:
+
+```bash
+openyida create-report APP_XXX "Sales Dashboard" .cache/openyida/reports/charts.json
+openyida append-chart APP_XXX REPORT_XXX .cache/openyida/reports/additional-chart.json
+```
+
+The `charts.json` file contains an array of chart definitions — each specifying the data source form, the chart type (bar, line, pie, funnel, and so on), the dimensions and measures to plot, and optional filters.
+
+## Connectors
+
+A **connector** is an HTTP integration that lets Yida communicate with external APIs. Connectors have a base domain and one or more **actions** — each action maps to a specific API endpoint, HTTP method, and request/response schema. Once a connector is configured, you can reference its actions in form automation flows (integrations) to trigger external calls when records are created, updated, or approved.
+
+Your AI can create a connector from a `curl` command — the fastest way to import an existing API:
+
+```bash
+openyida connector smart-create --curl "curl https://api.example.com/orders -H 'Authorization: Bearer TOKEN'"
+```
+
+Or you can build one from a structured API document:
+
+```bash
+openyida connector create "Orders API" "api.example.com"
+openyida connector add-action --connector-id CONN_XXX --operations .cache/openyida/connectors/orders-actions.json
+```
+
+After creating the connector, wire it into a form automation:
+
+```bash
+openyida integration create APP_XXX FORM_XXX "Sync new order to ERP" \
+  --events insert
+```
+
+## Building block summary
+
+| Building Block | CLI Command | Key Identifier |
+|----------------|-------------|----------------|
+| Application | `openyida create-app` | `appType` (e.g. `APP_XXX`) |
+| Form page | `openyida create-form create` | `formUuid` (e.g. `FORM_XXX`) |
+| Custom page | `openyida create-page` + `openyida publish` | `formUuid` (page UUID) |
+| Workflow / process | `openyida create-process` | `formUuid` of the process form |
+| Report | `openyida create-report` | `reportId` |
+| Connector | `openyida connector create` | `connectorId` |
+| Integration flow | `openyida integration create` | `processCode` |

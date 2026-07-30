@@ -1,0 +1,235 @@
+---
+title: "Data Commands: query, create, update Form Records"
+sidebarTitle: "Data"
+description: "Reference for openyida data query/create/update and get-permission/save-permission. Read and write Yida form records and manage form-level access."
+---
+
+OpenYida exposes a unified data interface for reading and writing Yida form records directly from the command line. You can query records with structured conditions, create new entries, and update existing ones — all using the same JSON-based data model that Yida stores internally. The permission commands let you inspect and modify who can view, submit, and manage each form, while `aggregate-table` gives you a way to build and preview calculated views on top of raw form data.
+
+---
+
+## `openyida data query`
+
+Queries records from a form page using structured filter conditions. Results are paginated and can be filtered by any field value.
+
+**Syntax**
+
+```bash
+openyida data query form <appType> <formUuid> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--page <n>` | Page number (default: 1) |
+| `--size <n>` | Records per page (default: 20) |
+| `--conditions <json>` | Inline JSON array of filter conditions |
+| `--data-file <file>` | Path to a JSON file containing the full query request body |
+
+**Conditions JSON example**
+
+Each condition object specifies a `fieldId`, an `operator`, and a comparison `value`:
+
+```json
+[
+  {
+    "key": "selectField_status",
+    "value": "active",
+    "operator": "eq"
+  },
+  {
+    "key": "numberField_amount",
+    "value": 10000,
+    "operator": "gte"
+  }
+]
+```
+
+**Supported operators**
+
+| Operator | Meaning |
+|----------|---------|
+| `eq` | Equals |
+| `neq` | Not equals |
+| `gt` | Greater than |
+| `gte` | Greater than or equal |
+| `lt` | Less than |
+| `lte` | Less than or equal |
+| `like` | Contains (text search) |
+| `in` | Value is in the given list |
+
+**Example**
+
+```bash
+openyida data query form APP_ABCD1234 FORM-XXXX \
+  --page 1 --size 20 \
+  --conditions '[{"key":"selectField_status","value":"active","operator":"eq"}]'
+```
+
+<Note>
+When filtering by date fields, use **13-digit millisecond timestamps** as the `value`, not `YYYY-MM-DD` strings. For example, use `1719705600000` instead of `"2024-06-30"`.
+</Note>
+
+---
+
+## `openyida data create`
+
+Creates a new record in a form page.
+
+**Syntax**
+
+```bash
+openyida data create form <appType> <formUuid> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--data <json>` | Inline JSON object of field values |
+| `--data-file <file>` | Path to a JSON file containing the record payload |
+
+**Data payload example**
+
+The payload is a flat JSON object keyed by `fieldId`:
+
+```json
+{
+  "textField_customerName": "Acme Corporation",
+  "selectField_status": "active",
+  "numberField_annualRevenue": 5000000,
+  "dateField_contractStart": 1719705600000
+}
+```
+
+**Example**
+
+```bash
+openyida data create form APP_ABCD1234 FORM-XXXX \
+  --data-file .cache/openyida/data-import/record.json
+```
+
+---
+
+## `openyida data update`
+
+Updates an existing record identified by its `instanceId`.
+
+**Syntax**
+
+```bash
+openyida data update form <appType> <formUuid> <instanceId> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--data <json>` | Inline JSON object containing only the fields to change |
+| `--data-file <file>` | Path to a JSON file with the update payload |
+
+**Example**
+
+```bash
+openyida data update form APP_ABCD1234 FORM-XXXX INST-YYYY \
+  --data '{"selectField_status":"inactive"}'
+```
+
+You only need to include the fields you want to change — omitted fields are left unchanged.
+
+---
+
+## `openyida get-permission`
+
+Returns the current permission configuration for a form page. The output describes who can submit, view, edit, and delete records, and which roles have admin access.
+
+**Syntax**
+
+```bash
+openyida get-permission <appType> <formUuid>
+```
+
+**Example**
+
+```bash
+openyida get-permission APP_ABCD1234 FORM-XXXX
+```
+
+Use the output as a reference before calling `save-permission` to understand the existing configuration you are modifying.
+
+---
+
+## `openyida save-permission`
+
+Saves an updated permission configuration to a form page. The config JSON follows the same structure returned by `get-permission`.
+
+**Syntax**
+
+```bash
+openyida save-permission <appType> <formUuid> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--config <json>` | Inline JSON permission configuration |
+| `--config-file <file>` | Path to a JSON file containing the permission config |
+
+**Example**
+
+```bash
+openyida save-permission APP_ABCD1234 FORM-XXXX \
+  --config-file .cache/openyida/permissions/customer-form.json
+```
+
+<Warning>
+Saving a permission config replaces the entire current configuration. Always run `get-permission` first and base your changes on the full current config to avoid accidentally removing existing access rules.
+</Warning>
+
+---
+
+## `openyida aggregate-table`
+
+Manages aggregate tables (virtual views) that compute calculated summaries on top of raw form records. Aggregate tables are useful for dashboards, reports, and cross-form data joins.
+
+**Syntax**
+
+```bash
+openyida aggregate-table <subcommand> <appType> [options]
+```
+
+**Subcommands**
+
+| Subcommand | Description |
+|------------|-------------|
+| `list` | List all aggregate tables in an app |
+| `create-empty` | Create an empty aggregate table scaffold |
+| `inspect` | Show the definition and computed columns of an aggregate table |
+| `preview` | Run the aggregate query and return a preview of the results |
+| `save` | Save changes to an aggregate table definition |
+| `publish` | Publish the aggregate table so it is available to end users and pages |
+| `status` | Check the current publish status and data freshness |
+
+**Examples**
+
+<CodeGroup>
+
+```bash List tables
+openyida aggregate-table list APP_ABCD1234
+```
+
+```bash Preview results
+openyida aggregate-table preview APP_ABCD1234 AGG-TABLE-XXXX
+```
+
+```bash Publish
+openyida aggregate-table publish APP_ABCD1234 AGG-TABLE-XXXX
+```
+
+</CodeGroup>
+
+<Tip>
+Store temporary JSON data import files under `.cache/openyida/` so generated run artifacts stay out of your repository root and are ignored by `.gitignore`.
+</Tip>

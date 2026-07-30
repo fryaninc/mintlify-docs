@@ -1,0 +1,208 @@
+---
+title: "Process Commands: create-process, configure-process"
+sidebarTitle: "Process"
+description: "Reference for openyida create-process, configure-process, process preview, ai-form-setting, and task-center. Build and manage Yida approval workflows."
+---
+
+Yida process forms combine a data collection form with a multi-step approval workflow. OpenYida lets you create process forms, configure approver nodes with precise role and membership rules, preview live workflow instances as visual flowcharts, and manage approval tasks from the command line. Use the commands in this section to build and iterate on approval workflows without opening the Yida workflow designer.
+
+---
+
+## `openyida create-process`
+
+Creates a new process form — which includes both the data collection form and the initial approval flow definition — in a single command. The command returns a `processCode` that identifies the workflow definition.
+
+**Syntax**
+
+```bash
+openyida create-process <appType> "<name>" [fieldsJsonOrFile] [processJsonOrFile] [options]
+```
+
+**Arguments**
+
+| Argument | Description |
+|----------|-------------|
+| `<appType>` | Target application |
+| `"<name>"` | Display name for the process form |
+| `[fieldsJsonOrFile]` | (Optional) Path to form fields JSON, e.g. `.cache/openyida/process/fields.json` |
+| `[processJsonOrFile]` | (Optional) Path to process definition JSON, e.g. `.cache/openyida/process/process.json` |
+
+**Example**
+
+```bash
+openyida create-process APP_ABCD1234 "Purchase Request" \
+  .cache/openyida/process/fields.json \
+  .cache/openyida/process/process.json
+```
+
+The command prints the new `processCode` (for example `PROC-XXXX`). Use this with `configure-process` and `process preview`.
+
+---
+
+## `openyida configure-process`
+
+Configures and publishes the approval flow rules for an existing process form. Pass a process definition JSON file that describes the node graph, approver assignments, and routing conditions.
+
+**Syntax**
+
+```bash
+openyida configure-process <appType> <formUuid> <processJsonOrFile> [options]
+```
+
+**Process JSON structure**
+
+The process JSON describes an array of nodes. Each approval node specifies the approver type and, depending on the type, a list of members, a role ID, or a manager reference:
+
+```json
+{
+  "nodes": [
+    {
+      "type": "approval",
+      "name": "Manager Approval",
+      "approver": {
+        "type": "ROLE",
+        "roleId": "manager",
+        "multiApproverType": "any"
+      }
+    },
+    {
+      "type": "approval",
+      "name": "Finance Review",
+      "approver": {
+        "type": "MEMBER",
+        "users": [
+          { "id": "user7350", "name": "Alice Zhang" }
+        ],
+        "multiApproverType": "all"
+      }
+    }
+  ]
+}
+```
+
+**Supported approver types**
+
+| Type | Description |
+|------|-------------|
+| `INITIATOR` | The person who submitted the form |
+| `MEMBER` | One or more named DingTalk users |
+| `ROLE` | All members of a named role |
+| `DEPT_MANAGER` | The department manager of the submitter's department |
+| `DIRECT_MANAGER` | The direct manager of the submitter |
+
+**`multiApproverType` values**
+
+| Value | Meaning |
+|-------|---------|
+| `all` | All approvers must approve (unanimous) |
+| `any` | Any single approver can approve |
+
+**Example**
+
+```bash
+openyida configure-process APP_ABCD1234 FORM-PROC-XXXX \
+  .cache/openyida/process/process.json
+```
+
+---
+
+## `openyida process preview`
+
+Returns an HTML flowchart of a running or completed process instance. Use this to inspect the current approval state, identify bottlenecks, or attach a visual diagram to a support ticket.
+
+**Syntax**
+
+```bash
+openyida process preview <appType> <processInstanceId> [options]
+```
+
+**Options**
+
+| Flag | Description |
+|------|-------------|
+| `--output <file>` | Write the HTML flowchart to a file, e.g. `.cache/openyida/process/preview.html` |
+
+**Example**
+
+```bash
+openyida process preview APP_ABCD1234 PROC-INST-XXXX \
+  --output .cache/openyida/process/preview.html
+```
+
+Open the resulting HTML file in any browser to see the full approval flowchart with node states highlighted.
+
+---
+
+## `openyida ai-form-setting`
+
+Configures the AI approval assistant prompts attached to a process form. When enabled, the AI assistant can summarize form content and suggest approval decisions to reviewers inside DingTalk.
+
+**Syntax**
+
+```bash
+openyida ai-form-setting <subcommand> <appType> [options]
+```
+
+**Subcommands**
+
+| Subcommand | Description |
+|------------|-------------|
+| `get` | Retrieve the current AI assistant configuration |
+| `fields` | List the fields available for use in AI prompts |
+| `models` | List available AI model options |
+| `enable` | Enable the AI approval assistant on a process form |
+| `disable` | Disable the AI approval assistant |
+| `save` | Save updated prompt configuration |
+
+**Examples**
+
+<CodeGroup>
+
+```bash Get current config
+openyida ai-form-setting get APP_ABCD1234 FORM-PROC-XXXX
+```
+
+```bash Enable the AI assistant
+openyida ai-form-setting enable APP_ABCD1234 FORM-PROC-XXXX
+```
+
+```bash Save a custom prompt
+openyida ai-form-setting save APP_ABCD1234 FORM-PROC-XXXX \
+  --prompt "Summarize the purchase request and flag any items over $10,000."
+```
+
+</CodeGroup>
+
+---
+
+## `openyida task-center`
+
+Queries approval tasks from the global task center. Use this to inspect pending tasks, audit processed approvals, or build monitoring scripts that alert when queues grow too long.
+
+**Syntax**
+
+```bash
+openyida task-center <type> [options]
+```
+
+**Task types**
+
+| Type | Description |
+|------|-------------|
+| `todo` | Tasks pending your approval action |
+| `processed` | Tasks you have already actioned |
+| `cc` | Tasks where you were copied for visibility |
+
+**Example**
+
+```bash
+# View your pending approval tasks
+openyida task-center todo
+
+# View recently processed tasks
+openyida task-center processed
+```
+
+<Tip>
+Use `openyida task-center todo --json` to get a machine-readable list of pending tasks. Your AI assistant can parse this output and help you prioritize or batch-action approvals.
+</Tip>

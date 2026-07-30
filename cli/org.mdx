@@ -1,0 +1,99 @@
+---
+title: "openyida org — Manage DingTalk Organizations"
+sidebarTitle: "org"
+description: "openyida org list shows available organizations. openyida org switch sets the active org. Use --corp-id on any command to override for a single call."
+---
+
+The `org` command lets you manage which DingTalk organization (corp) OpenYida operates against. If your DingTalk account belongs to multiple organizations — for example, a parent company and several subsidiaries — you can list them, inspect their corp IDs, and switch the active organization with a single command. All subsequent app, form, and page operations will run against the active org unless you override it with `--corp-id` on a per-call basis.
+
+## Commands
+
+### `openyida org list`
+
+Lists every DingTalk organization associated with your authenticated account. Each row shows the organization name and its `corpId`, which is the identifier you pass to `--corp-id` on any command.
+
+```bash
+openyida org list
+```
+
+**Example output:**
+
+```
+  #   Corp ID              Name
+  ─   ─────────────────    ──────────────────────────
+  1   ding1234abcd5678     Alibaba Group (active)
+  2   dingef90gh12ij34     Taobao Technology Co.
+  3   dingkl56mn78op90     Freshippo Retail
+```
+
+Add `--json` to get machine-readable output suitable for scripting:
+
+```bash
+openyida org list --json
+```
+
+### `openyida org switch`
+
+Sets the active organization for all future commands in this project. OpenYida stores the active `corpId` in the local project cache. The switch is performed by re-running the OAuth login flow scoped to the target organization.
+
+```bash
+openyida org switch --corp-id <corpId>
+```
+
+**Example:**
+
+```bash
+openyida org switch --corp-id dingef90gh12ij34
+```
+
+After switching, run `openyida org list` to confirm the new active organization is marked correctly.
+
+## The `--corp-id` Flag
+
+Every app, form, page, data, and workflow command accepts `--corp-id <corpId>` to override the active organization for that single call only. The stored active organization is not changed.
+
+```bash
+# List apps in a specific org without permanently switching
+openyida app-list --corp-id dingkl56mn78op90
+
+# Create a form in a different org
+openyida create-form create APP_xxx "Intake Form" fields.json --corp-id dingef90gh12ij34
+```
+
+This is especially useful in automation scripts that touch multiple organizations in sequence without interactive switching.
+
+## Example: Multi-Org Workflow
+
+<Steps>
+  <Step title="List your organizations">
+    ```bash
+    openyida org list
+    ```
+    Note the `corpId` values for the organizations you need to work with.
+  </Step>
+  <Step title="Switch to the target organization">
+    ```bash
+    openyida org switch --corp-id dingef90gh12ij34
+    ```
+  </Step>
+  <Step title="Build your application">
+    ```bash
+    openyida create-app "Customer Portal"
+    ```
+    All commands now run against `dingef90gh12ij34` until you switch again.
+  </Step>
+  <Step title="Run a one-off command against another org">
+    ```bash
+    openyida app-list --corp-id ding1234abcd5678
+    ```
+    This lists apps in your original org without switching the active context.
+  </Step>
+</Steps>
+
+<Tip>
+Run `openyida env` to see the currently active organization alongside your login state, project root, and environment URL — all in a single output. Pass `--json` to pipe it into scripts:
+
+```bash
+openyida env --json | grep corpId
+```
+</Tip>

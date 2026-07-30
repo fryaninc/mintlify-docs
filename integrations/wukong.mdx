@@ -1,0 +1,96 @@
+---
+title: "Use OpenYida with Wukong (DingTalk AI Assistant)"
+sidebarTitle: "Wukong"
+description: "Install the OpenYida skill package in Wukong to build Yida apps directly from DingTalk's built-in AI assistant. No terminal required."
+---
+
+Wukong (悟空) is DingTalk's built-in AI assistant, available directly inside the DingTalk app on desktop and mobile. OpenYida ships a dedicated skill package so Wukong can understand Yida concepts, invoke the right build commands, and return finished app URLs — all from a natural-language conversation in DingTalk chat. No terminal or IDE is required on the user's side.
+
+## Install the Skill Package
+
+Wukong uses a manual skill package upload rather than an npm install. Follow these steps to add the OpenYida skill to your Wukong instance.
+
+<Steps>
+  <Step title="Get the skill package">
+    You can obtain `openyida-skills.zip` in one of two ways:
+
+    <Tabs>
+      <Tab title="Download from GitHub Releases">
+        Download the latest `openyida-skills.zip` from the [OpenYida GitHub Releases page](https://github.com/openyida/openyida/releases). Always use the release that matches your installed `openyida` CLI version.
+      </Tab>
+      <Tab title="Build from source">
+        If you have the OpenYida repository cloned locally, build the skill package yourself:
+
+        ```bash
+        cd openyida
+        npm install
+        npm run build:skills
+        ```
+
+        The upload-ready zip is written to `openyida-skills.zip` at the repository root. The expanded package lands in `dist/skills/openyida/`.
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Open Wukong in DingTalk">
+    Launch DingTalk and open the Wukong (悟空) assistant from the sidebar or the AI entry point in the navigation bar.
+  </Step>
+  <Step title="Navigate to the Skill Center">
+    Inside Wukong, go to **Skill Center** (技能中心).
+  </Step>
+  <Step title="Upload the skill package">
+    Click **Upload Skill** (上传技能) and select the `openyida-skills.zip` file you downloaded or built in step 1. Wukong validates the package structure and activates the skills automatically.
+  </Step>
+</Steps>
+
+<Note>
+  Wukong users still need a Yida account authenticated via `openyida login` before Wukong can create or modify apps. Wukong calls the OpenYida CLI under the hood, and the CLI reads your cached token session for all API requests. Run `openyida login` once from your terminal (or Wukong's terminal panel) to establish the session.
+</Note>
+
+## What Skills Are Included
+
+The OpenYida skill package covers the full Yida application lifecycle. Wukong can handle requests across these capability areas:
+
+| Area | What Wukong can do |
+|---|---|
+| **App creation** | Create new Yida apps with a name, description, and theme |
+| **Form design** | Create and update form pages, add fields, configure validation rules and permissions |
+| **Custom page development** | Generate React-based Code Canvas pages, compile, and publish them |
+| **Process workflows** | Create process forms, configure multi-step approval flows, preview instances |
+| **Data operations** | Query, create, and update form and process records |
+| **Integrations** | Set up HTTP connectors, automation flows, and integration triggers |
+
+Each skill corresponds to a focused sub-skill document that teaches Wukong which `openyida` commands to call and in what order. The skill package follows Wukong's custom skill rules: the root `SKILL.md` serves as the entry point and index, and long reference material lives under `references/` to stay within context limits.
+
+## Using Wukong with OpenYida
+
+Once the skill package is installed and you have an active Yida session, you can describe your application directly in the Wukong chat panel.
+
+<Steps>
+  <Step title="Open Wukong in DingTalk">
+    Start a new conversation with Wukong (悟空) in DingTalk.
+  </Step>
+  <Step title="Describe your app">
+    Type your request in Chinese or English. Wukong understands both languages and will invoke the appropriate OpenYida commands.
+
+    **Example prompts:**
+    - `帮我创建一个请假审批系统，包括请假申请表和审批流程`
+    - `Create a CRM application with customer, contact, and opportunity forms`
+    - `给我的销售管理应用添加一个月度销售数据看板页面`
+    - `Build an inventory tracking app with low-stock alerts`
+  </Step>
+  <Step title="Review the result">
+    Wukong returns the created app URL and a summary of what was built. You can continue refining the app in the same conversation or open the Yida designer directly to make manual edits.
+  </Step>
+</Steps>
+
+## Authentication in Wukong
+
+When Wukong receives your request, it invokes the OpenYida CLI on the server side. The CLI authenticates all Yida API calls using your cached token session — the same session created by `openyida login`. You do not need to log in again for each Wukong request; the session persists until the token expires, at which point OpenYida automatically attempts a refresh.
+
+For Wukong terminal work (running Node.js commands from within Wukong's terminal panel), make sure the bundled Node.js path is active:
+
+```bash
+export PATH="$HOME/.real/.bin/node/bin:$PATH"
+```
+
+This ensures that `node`, `npm`, and `npx` resolve to the correct runtime when called from inside the Wukong environment.

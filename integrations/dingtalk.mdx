@@ -1,0 +1,135 @@
+---
+title: "Access DingTalk Data: Contacts, Calendar, and Approvals"
+sidebarTitle: "DingTalk"
+description: "Use openyida dws to query DingTalk contacts, calendar events, todos, attendance records, and approval instances from your AI workflow."
+---
+
+The `dws` subcommand gives your AI assistant direct access to DingTalk organizational data — contacts, calendar events, todos, attendance records, and approval instances — without leaving your development workflow. Combined with Yida form and page commands, this lets you build applications that are pre-populated with real org data or integrated with existing DingTalk approval processes from the very first prompt.
+
+## Contacts
+
+Search for users within your DingTalk organization by keyword. This is useful when you need to look up a user ID before assigning them to a workflow approval node or a form permission rule.
+
+```bash
+openyida dws contact user search --keyword <name>
+```
+
+**Example:**
+
+```bash
+openyida dws contact user search --keyword "Alice"
+```
+
+The command returns matching users with their user IDs, names, departments, and titles. Pass the returned `userId` to commands such as `openyida configure-process` when configuring designated approvers.
+
+## Calendar
+
+Manage calendar events and check availability for your DingTalk users.
+
+<CodeGroup>
+```bash List events
+openyida dws calendar list
+```
+
+```bash Create a meeting
+openyida dws calendar create
+```
+
+```bash Check availability
+openyida dws calendar freebusy
+```
+</CodeGroup>
+
+Use `calendar freebusy` before scheduling a meeting to confirm that all required attendees are available. Use `calendar create` to generate a DingTalk meeting event directly from your AI workflow — for example, automatically scheduling a project kick-off after creating a new Yida app.
+
+## Todos
+
+Create and list personal or team todos in DingTalk.
+
+```bash
+# Create a todo with a due date
+openyida dws todo create --title "Review PR" --due 2024-12-31
+
+# List your current todos
+openyida dws todo list
+```
+
+Todos integrate naturally with Yida process workflows: after an approval step completes, your AI can automatically create a DingTalk todo for the next responsible person to act on.
+
+## Attendance
+
+Query check-in and attendance records for a specific user on a given date. This is useful when building HR applications that display or process attendance data alongside leave request forms.
+
+```bash
+openyida dws attendance query --userId <id> --date <YYYY-MM-DD>
+```
+
+**Example:**
+
+```bash
+openyida dws attendance query --userId emp_001 --date 2024-12-01
+```
+
+The command returns the check-in time, check-out time, and attendance status for the specified user and date.
+
+## Approvals
+
+Read and manage DingTalk approval instances. Use these commands to inspect existing approval flows, create new approval requests programmatically, or fetch the current status of an instance.
+
+<CodeGroup>
+```bash List approval instances
+openyida dws approval list
+```
+
+```bash Create an approval instance
+openyida dws approval create
+```
+
+```bash Get an approval instance
+openyida dws approval get
+```
+</CodeGroup>
+
+These commands work with native DingTalk approvals (OA approvals), which are separate from Yida process forms. If you are building a Yida workflow that needs to interact with an existing DingTalk OA approval, use `dws approval get` to read the instance status and incorporate it into your Yida integration automation.
+
+## DingTalk Links
+
+Generate DingTalk AppLinks and `dingtalk://` deep links that open specific pages directly inside the DingTalk app. This is useful when you want to share a Yida form or dashboard with users in a way that launches the correct in-app view.
+
+```bash
+openyida dingtalk-link <url> [--target fullScreen] [--legacy-scheme] [--json]
+```
+
+**Example — generate a full-screen deep link:**
+
+```bash
+openyida dingtalk-link https://www.aliwork.com/APP_xxx/form/FORM_xxx --target fullScreen
+```
+
+Pass `--legacy-scheme` to generate the older `dingtalk://` URL format for compatibility with older DingTalk client versions. Pass `--json` to receive the output as structured JSON for use in automation scripts.
+
+## Reading DingTalk Documents
+
+Fetch the contents of a DingTalk document (钉钉文档) as Markdown. This lets your AI assistant read meeting notes, requirement documents, or design specs written in DingTalk Docs and use them as input for building Yida apps.
+
+```bash
+openyida read-dingtalk-doc --url <doc-url>
+```
+
+**Example:**
+
+```bash
+openyida read-dingtalk-doc --url "https://alidocs.dingtalk.com/i/xxx" --output .cache/openyida/docs/meeting-notes.md
+```
+
+The `--output` flag writes the Markdown to a local file. Omit it to print to stdout. Pass `--json` to receive the result wrapped in a JSON envelope with metadata.
+
+<Tip>
+  After fetching meeting notes or a requirements document with `read-dingtalk-doc`, pipe the result into `openyida flash-to-prd` to convert the raw notes into a structured PRD prompt that your AI can then use to scaffold a complete Yida application:
+
+  ```bash
+  openyida flash-to-prd --file .cache/openyida/docs/meeting-notes.md --name "Leave Approval System"
+  ```
+
+  The command outputs a polished PRD prompt ready to paste into your AI chat.
+</Tip>

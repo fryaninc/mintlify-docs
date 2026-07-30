@@ -1,0 +1,126 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "OpenYida",
+  "projectDescription": "An AI-powered CLI tool that lets you build complete DingTalk Yida low-code applications by describing what you want in natural language to your AI coding assistant.",
+  "theme": "luma",
+  "primaryColor": "#1677FF",
+  "lightColor": "#E8F4FF",
+  "darkColor": "#0D47A1",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/how-it-works",
+              "concepts/ai-tools",
+              "concepts/app-model"
+            ]
+          },
+          {
+            "group": "Building Apps",
+            "pages": [
+              "guides/create-app",
+              "guides/forms",
+              "guides/custom-pages",
+              "guides/workflows",
+              "guides/reports",
+              "guides/connectors"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/mcp",
+              "integrations/wukong",
+              "integrations/dingtalk"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment-variables",
+              "configuration/multi-org"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "CLI Reference",
+        "groups": [
+          {
+            "group": "Auth & Setup",
+            "pages": [
+              "cli/login",
+              "cli/org",
+              "cli/doctor"
+            ]
+          },
+          {
+            "group": "App Commands",
+            "pages": [
+              "cli/app",
+              "cli/forms",
+              "cli/pages",
+              "cli/process",
+              "cli/data",
+              "cli/connectors"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "cli/batch",
+              "cli/mcp-a2a",
+              "cli/dws"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Natural language to Yida app — describe your app, AI builds it",
+    "Full app lifecycle: create, form design, custom pages, workflows, reports, publish",
+    "MCP (Model Context Protocol) server for Claude Code, Cursor, VS Code",
+    "19 form field types including sub-tables, cross-form associations, employee pickers",
+    "Code Canvas and JSX custom page development with Yida runtime APIs",
+    "HTTP connector smart-create from a curl command",
+    "DingTalk integration: contacts, calendar, todos, attendance, approvals",
+    "Multi-environment and multi-organization support",
+    "Wukong skill package for DingTalk's built-in AI assistant",
+    "A2A (Agent-to-Agent) protocol adapter for composable agents"
+  ],
+  "publicApiSurface": [
+    "openyida login / logout / auth status",
+    "openyida create-app",
+    "openyida create-form create/update/patch",
+    "openyida create-page / generate-page / build-page / publish",
+    "openyida create-process / configure-process",
+    "openyida data query/create/update",
+    "openyida connector list/create/smart-create/test",
+    "openyida integration create/list/enable/disable",
+    "openyida create-report / append-chart",
+    "openyida mcp",
+    "openyida a2a serve / agent-card",
+    "openyida bridge start",
+    "openyida dws contact/calendar/todo/attendance/approval",
+    "openyida batch",
+    "openyida doctor",
+    "openyida org list/switch",
+    "openyida export / import",
+    "openyida formula evaluate",
+    "openyida flash-to-prd",
+    "OPENYIDA_ACCESS_TOKEN / OPENYIDA_REFRESH_TOKEN env vars"
+  ]
+}

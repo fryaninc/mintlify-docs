@@ -1,0 +1,103 @@
+---
+title: "Supported AI Tools and Integration Protocols"
+sidebarTitle: "AI Tools"
+description: "OpenYida works with Claude Code, Cursor, VS Code, Wukong, and more via MCP, A2A, and Web Bridge protocols. Choose the right integration for your workflow."
+---
+
+OpenYida is designed to be AI-tool agnostic. It exposes a stable CLI interface and three integration protocols — MCP, A2A, and Web Bridge — so that any AI coding assistant capable of running shell commands or consuming MCP tools can drive the full Yida app-building workflow. You pick the tool you already work with; OpenYida meets it where it is.
+
+## Supported AI tools
+
+Every tool in the table below has full support for the complete OpenYida command set. "Full support" means the tool can create apps, build forms, generate and publish custom pages, configure workflows, and return live Yida URLs — all within its normal chat interface.
+
+| Tool | MCP Support | Notes |
+|------|:-----------:|-------|
+| [Claude Code](https://claude.ai/code) | ✅ | Recommended for MCP setup; add `openyida mcp` to your MCP config |
+| [Cursor](https://cursor.com/) | ✅ | Add OpenYida as an MCP server in Cursor's MCP settings |
+| [VS Code](https://code.visualstudio.com/) (Copilot) | ✅ | Configure via VS Code's MCP server extension settings |
+| [Wukong](https://dingtalk.com/wukong) (悟空) | ✅ | Install via Skill Center — upload the `openyida-skills.zip` package |
+| [Aone Copilot](https://copilot.code.alibaba-inc.com) | ✅ | Full support; browser handoff enabled for published pages |
+| [OpenCode](https://opencode.ai) | ✅ | Full MCP support; browser handoff enabled |
+| [Qoder / QoderWork](https://qoder.com) | ✅ | Full support with in-app browser handoff after publish |
+| [Codex](https://openai.com/codex) | ✅ | Installs a local Codex plugin; type `@宜搭` or `@openyida` in the composer |
+| [MuleRun](https://mulerun.com) | ✅ | Full support |
+
+<Note>
+  Wukong uses a skill package upload flow instead of npm. Download the latest `openyida-skills.zip` from [GitHub Releases](https://github.com/openyida/openyida/releases), then go to **Skill Center → Upload Skill** inside Wukong.
+</Note>
+
+## Integration protocols
+
+OpenYida exposes three protocols so it fits into any AI tool's plugin or agent architecture.
+
+### MCP (Model Context Protocol)
+
+MCP is the primary integration path for most developer-facing AI tools. Start the MCP server with:
+
+```bash
+openyida mcp
+```
+
+Then register it in your tool's MCP configuration. For example, in a standard `mcp.json` or equivalent config file:
+
+```json
+{
+  "mcpServers": {
+    "openyida": {
+      "command": "openyida",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Once registered, your AI assistant sees every OpenYida command as a callable MCP tool. It can invoke `create-app`, `create-form`, `publish`, and the rest directly from the chat interface without leaving the tool's UI.
+
+### A2A (Agent-to-Agent)
+
+The A2A adapter is designed for multi-agent pipelines where OpenYida acts as a specialized Yida-building agent inside a larger orchestration graph. Start the adapter with:
+
+```bash
+openyida a2a serve
+```
+
+To discover what the adapter exposes, print its agent card:
+
+```bash
+openyida a2a agent-card
+```
+
+The agent card is a machine-readable JSON document that upstream orchestrators consume to understand OpenYida's capabilities, input schema, and output format. Use A2A when you need to compose OpenYida with other specialized agents — for example, a requirements-analysis agent that hands off a structured app spec to OpenYida for execution.
+
+### Web Bridge
+
+The Web Bridge starts a local HTTP server on port **6736** that handles browser-based handoff after a successful page publish. Start it with:
+
+```bash
+openyida bridge start
+```
+
+You can also pass a pairing token and restrict the allowed origin for added security:
+
+```bash
+openyida bridge start --token my-pair-token --origin https://www.aliwork.com
+```
+
+Environments like Codex, QoderWork, and Qoder use the Web Bridge to open the resulting Yida page in their in-app browser automatically after a publish command completes. You can also trigger the handoff manually with the `--open` flag on any create or publish command.
+
+## Choosing the right protocol
+
+Use this table to pick the protocol that fits your workflow:
+
+| Scenario | Recommended approach |
+|----------|---------------------|
+| Daily development with Claude Code | MCP — add `openyida mcp` to your MCP config once and forget about it |
+| Daily development with Cursor or VS Code | MCP — configure in the MCP server settings panel |
+| Wukong (no npm access) | Skill package — upload `openyida-skills.zip` via Skill Center |
+| Multi-agent pipeline or orchestration graph | A2A — run `openyida a2a serve` and give the agent card to your orchestrator |
+| Browser-based AI tools with in-app browser | Web Bridge — run `openyida bridge start` so published pages open automatically |
+| Custom or homegrown AI tooling | Direct CLI — any tool that can run shell commands can call `openyida` directly |
+
+<Tip>
+  If you are setting up MCP for the first time, follow the step-by-step instructions in [MCP Setup](/integrations/mcp). That guide walks you through adding OpenYida to Claude Code, Cursor, and VS Code with exact config snippets.
+</Tip>

@@ -1,0 +1,115 @@
+---
+title: "How OpenYida Works: AI to Yida App Pipeline"
+sidebarTitle: "How It Works"
+description: "OpenYida connects AI coding assistants to the Yida platform API. Your AI reads skill docs, calls CLI commands, and assembles a complete app automatically."
+---
+
+OpenYida is the bridge between your words and a live Yida application. You describe what you want to build — a CRM system, an approval workflow, a data dashboard — and your AI coding assistant translates that description into a sequence of OpenYida CLI commands that call the Yida platform API on your behalf. The result is a real, fully functional Yida app sitting in your organization's account before you've written a single line of platform code yourself.
+
+<Info>
+  OpenYida requires an active DingTalk or Yida account and a valid login session. Run `openyida login` before your first build session to authenticate and store your OAuth token locally.
+</Info>
+
+## Architecture overview
+
+The request flows in one direction: from your natural-language description down through a series of well-defined layers until a live app URL emerges at the other end.
+
+```
+User Prompt
+    │
+    ▼
+AI Assistant  (Claude Code, Cursor, VS Code Copilot, Wukong, …)
+    │   reads skill docs → plans command sequence
+    ▼
+OpenYida CLI  (openyida / yida)
+    │   handles auth, environment detection, local compilation
+    ▼
+Yida Platform API
+    │   registerApp, saveFormSchema, publishPage, …
+    ▼
+Live App URL  (https://www.aliwork.com/APP_XXX/…)
+```
+
+Every layer has a clear contract. The AI assistant never speaks directly to Yida's API — it calls OpenYida commands and reads their JSON output. OpenYida never invents app structure — it executes exactly the operations the AI requests. Yida's platform stores and renders the app; OpenYida has no runtime dependency after publish.
+
+## The skill system
+
+OpenYida ships a library of modular **skill files** inside the `yida-skills/` directory. Each skill file is a self-contained Markdown document that teaches your AI assistant one aspect of building a Yida app: how to create an application container, how to define a form with 19 field types, how to generate a React-based custom page, how to wire up an approval workflow, and so on.
+
+When you start a session, your AI assistant loads these skill files as context. It then plans a command sequence based on what it has learned — which commands to call, in which order, and with which arguments — before executing a single operation.
+
+<CardGroup cols={2}>
+  <Card title="50+ skill topics" icon="book-open">
+    Skills cover app creation, form modeling, custom pages, workflows, reports, connectors, permissions, data queries, and more.
+  </Card>
+  <Card title="Composable sub-skills" icon="puzzle-piece">
+    Each skill is self-contained and maps to one area of the Yida platform. Your AI mixes and matches them to satisfy complex multi-step requirements.
+  </Card>
+  <Card title="Always up to date" icon="arrow-rotate-right">
+    Skills ship inside the `openyida` npm package and update when you run `openyida update`, so your AI assistant's knowledge stays aligned with the platform.
+  </Card>
+  <Card title="Wukong-compatible packages" icon="box-archive">
+    For environments that don't use npm, skills are also distributed as a `.zip` package you can upload directly to Wukong's Skill Center.
+  </Card>
+</CardGroup>
+
+## AI-to-CLI bridge
+
+OpenYida exposes three integration modes so any AI tool can drive it, regardless of the tool's native plugin architecture.
+
+### MCP (Model Context Protocol)
+
+Run `openyida mcp` to start OpenYida as an MCP server. Tools like Claude Code, Cursor, and VS Code Copilot connect to it through their standard MCP configuration. The MCP server exposes OpenYida's commands as callable tools, so your AI assistant can call `create-app`, `create-form`, `publish`, and other commands without leaving the chat interface.
+
+### A2A (Agent-to-Agent)
+
+Run `openyida a2a serve` to start a read-only A2A adapter. The A2A protocol lets one AI agent hand off tasks to another — useful when OpenYida is one node in a larger multi-agent pipeline. Run `openyida a2a agent-card` to print the machine-readable agent card that downstream orchestrators use to discover OpenYida's capabilities.
+
+### Web Bridge
+
+Run `openyida bridge start` to start a local HTTP server on port **6736**. The Web Bridge is designed for browser-based handoff: environments like Codex, QoderWork, and Qoder use it to open finished Yida pages directly in the in-app browser after a successful publish. You can also pass `--open` on any create or publish command to trigger the same browser handoff manually.
+
+## What happens when you describe an app
+
+<Steps>
+  <Step title="You describe your requirements">
+    You send a natural-language request to your AI assistant: *"Build a CRM with customer, contact, opportunity, and follow-up forms."*
+  </Step>
+  <Step title="The AI reads the relevant skills">
+    Your assistant loads the matching skill files — app creation, form modeling, schema definitions — and builds a plan for the exact sequence of OpenYida commands needed.
+  </Step>
+  <Step title="OpenYida creates the application container">
+    The AI calls `openyida create-app "CRM"`. OpenYida calls Yida's `registerApp` API and returns an `appType` identifier such as `APP_XXX`.
+  </Step>
+  <Step title="Forms are created one by one">
+    The AI calls `openyida create-form create APP_XXX "Customer" fields.json` for each form. OpenYida defines the field list, calls `saveFormSchema`, and returns each form's `formUuid`.
+  </Step>
+  <Step title="Custom pages, workflows, and reports are added">
+    If your description includes dashboards, approval chains, or charts, the AI calls the corresponding commands — `create-page`, `create-process`, `create-report` — building each component in turn.
+  </Step>
+  <Step title="Pages are compiled and published">
+    For custom pages, the AI calls `openyida publish` to compile the React source locally and push the compiled output to Yida. Yida renders the page and assigns it a URL.
+  </Step>
+  <Step title="Your AI returns the live app URL">
+    OpenYida prints the final Yida URL. Your assistant surfaces it to you. You can open it immediately — the app is live.
+  </Step>
+</Steps>
+
+## Output is a real Yida app
+
+The app OpenYida builds is not a locked export or a static snapshot. It is a native Yida application stored in your organization's Yida account, identical in every way to one you would have created by hand in Yida's visual designer.
+
+<CardGroup cols={2}>
+  <Card title="Fully editable in Yida Designer" icon="pen-to-square">
+    After OpenYida builds your app, open it in Yida's visual editor and continue designing it there. Every field, every page, and every workflow rule is editable.
+  </Card>
+  <Card title="Respects existing security controls" icon="shield-halved">
+    Your app uses Yida's standard permission system, enterprise SSO, and data isolation controls — exactly as if you had built it manually.
+  </Card>
+  <Card title="Exportable and importable" icon="file-export">
+    Use `openyida export` to generate a migration package and `openyida import` to redeploy it to another Yida organization or environment.
+  </Card>
+  <Card title="AI-editable in follow-up sessions" icon="rotate">
+    Ask your AI to modify the app later. It can read the current schema with `openyida get-schema`, update fields, and republish — without overwriting manual changes outside its scope.
+  </Card>
+</CardGroup>

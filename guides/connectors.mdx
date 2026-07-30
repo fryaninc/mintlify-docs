@@ -1,0 +1,226 @@
+---
+title: "Connect Yida to External APIs with HTTP Connectors"
+sidebarTitle: "Connectors"
+description: "Create HTTP connectors to integrate Yida with external services. Use smart-create to generate a connector from a curl command, then wire it into automations."
+---
+
+HTTP connectors let Yida call external APIs and trigger automation flows based on form events. You can integrate Yida with notification services, CRMs, ERP systems, DingTalk Open APIs, and any HTTP endpoint — without writing custom server code. OpenYida provides CLI commands for the full connector lifecycle: create, configure authentication, add actions, test, and wire into automation flows.
+
+## List existing connectors
+
+Before creating a connector, check whether one already exists for the target service:
+
+```bash
+openyida connector list
+```
+
+To see details about a specific connector, including its configured actions and auth type:
+
+```bash
+openyida connector detail <connectorId>
+```
+
+## Smart-create from a curl command
+
+The fastest way to create a connector is to give OpenYida a curl command and let it parse the URL, method, headers, and body automatically:
+
+```bash
+openyida connector smart-create \
+  --curl "curl -X POST https://api.example.com/v1/notify \
+    -H 'Authorization: Bearer YOUR_TOKEN' \
+    -H 'Content-Type: application/json' \
+    -d '{\"event\": \"form_submitted\", \"data\": {}}'" \
+  --name "Notification API"
+```
+
+OpenYida parses the curl command, extracts the domain, HTTP method, authentication header, and request body, and creates both the connector and an initial action in one step. The command prints the new `connectorId` — save it for subsequent steps.
+
+If smart-create cannot parse the curl command, fall back to generating a template that you fill in manually:
+
+```bash
+openyida connector gen-template > .cache/openyida/connectors/api-template.md
+# Edit the template, then:
+openyida connector parse-api --doc .cache/openyida/connectors/api-template.md
+```
+
+## Manually create a connector
+
+When you have full control over the connector definition, create it step by step:
+
+<Steps>
+  <Step title="Create the connector">
+    ```bash
+    # No authentication (public API)
+    openyida connector create "Notify API" "api.example.com"
+
+    # API key authentication
+    openyida connector create "CRM API" "api.mycrm.com" \
+      --auth "API 密钥" \
+      --api-key "sk-xxxxxxxxxxxxxxxx"
+
+    # Basic authentication
+    openyida connector create "Internal System" "internal.company.com" \
+      --auth "基本身份验证" \
+      --username "svc_yida" \
+      --password "s3cr3t"
+
+    # DingTalk Open API
+    openyida connector create "DingTalk API" "api.dingtalk.com" \
+      --auth "钉钉开放平台验证" \
+      --app-key "dingxxxxxxxx" \
+      --app-secret "xxxxxxxxxxxxxxxxxx"
+    ```
+  </Step>
+  <Step title="Add an action">
+    Write the action definition to a JSON file, then register it with the connector:
+
+    ```json
+    [
+      {
+        "operationId": "sendNotification",
+        "summary": "Send a notification message",
+        "method": "POST",
+        "path": "/v1/notify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": { "type": "string" },
+                  "userId":  { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+    ```
+
+    ```bash
+    openyida connector add-action \
+      --operations .cache/openyida/connectors/notify-actions.json \
+      --connector-id <connectorId>
+    ```
+  </Step>
+  <Step title="List actions to confirm">
+    ```bash
+    openyida connector list-actions <connectorId>
+    ```
+  </Step>
+</Steps>
+
+### Supported authentication types
+
+| Authentication | Internal type | Use case |
+|----------------|--------------|----------|
+| No authentication | `NONE` | Public APIs with no auth required |
+| Basic auth | `BasicAuth` | Username and password credentials |
+| API key | `ApiKeyAuth` | Header or query-string API key |
+| DingTalk Open Platform | `DingAuth` | DingTalk OpenAPI calls |
+| Alibaba Cloud API Gateway | `AliyunApiGateway` | Aliyun API Gateway with AppKey/AppSecret |
+| DingTalk Zero Trust Gateway | `DingTrustGW` | Internal APIs behind DingTalk zero-trust network |
+
+## Test a connector
+
+Before wiring a connector into an automation, verify it works end-to-end:
+
+```bash
+openyida connector test \
+  --connector-id <connectorId> \
+  --action <actionId>
+```
+
+The test command calls the action with empty or sample inputs and prints the HTTP response status and body. Fix any authentication or network issues before creating automations that depend on this connector.
+
+## Create automations
+
+An automation (called an "integration" in OpenYida) links a connector action to one or more form or approval events. When the event fires, Yida calls the connector action automatically.
+
+```bash
+# Trigger on a new form submission
+openyida integration create APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  "Notify team on new lead" \
+  --events insert \
+  --connector-id <connectorId> \
+  --action-id <actionId>
+
+# Trigger when a record is updated
+openyida integration create APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  "Sync updated deal to CRM" \
+  --events update
+
+# Trigger when an approval completes
+openyida integration create APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  "Send approval result notification" \
+  --events processFinish \
+  --approval-actions agree,disagree \
+  --receivers 123456789
+
+# Trigger at a specific approval node
+openyida integration create APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  "Notify on node activity" \
+  --events activityTask \
+  --approval-actions agree \
+  --approval-node-ids <nodeId>
+```
+
+### Supported trigger events
+
+| Event | Type | Description |
+|-------|------|-------------|
+| `insert` | Form | A new record is submitted |
+| `update` | Form | An existing record is modified |
+| `delete` | Form | A record is deleted |
+| `comment` | Form | A comment is added to a record |
+| `processFinish` | Approval | The entire approval process completes (alias: `approval`) |
+| `activityTask` | Approval | A specific approval node task is actioned (alias: `approvalNode`) |
+
+Approval events require `--approval-actions agree,disagree,terminated`. The `activityTask` event additionally requires `--approval-node-ids <nodeId,...>`.
+
+## Manage automations
+
+After creating automations, you can list, enable, and disable them without deleting them:
+
+```bash
+# List all automations for an app
+openyida integration list APP_PBXXXXXXXXXX
+
+# Filter by form
+openyida integration list APP_PBXXXXXXXXXX --form-uuid FORM-XXXXXXXXXXXXXXXX
+
+# Show only enabled automations
+openyida integration list APP_PBXXXXXXXXXX --status y
+
+# Disable an automation temporarily
+openyida integration disable APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX <processCode>
+
+# Re-enable it later
+openyida integration enable APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX <processCode>
+```
+
+## Diagnose failures
+
+When an automation does not fire as expected, inspect recent run logs:
+
+```bash
+# Check for abnormal runs across the app
+openyida integration check APP_PBXXXXXXXXXX
+
+# Diagnose a specific automation
+openyida integration check APP_PBXXXXXXXXXX --integration-id <integrationId>
+
+# Diagnose from a log text or file
+openyida integration diagnose --text "Failed to call action: 401 Unauthorized"
+openyida integration diagnose --file .cache/openyida/connectors/error-log.txt
+
+# List common pitfalls and diagnostic rules
+openyida integration diagnose --rules
+```
+
+The `diagnose` command matches error patterns against a built-in ruleset and suggests fixes — for example, expired API keys, mis-scoped connector permissions, or missing required fields in the action payload.
+
+<Note>
+  Connector authentication credentials (API keys, passwords, OAuth tokens) are stored as "auth connections" separately from the connector definition. Manage them with `openyida connector list-connections <connectorId>` and `openyida connector create-connection <connectorId> "<name>"`. Never hardcode credentials in action definitions or form field values — use the auth connection system so credentials can be rotated without touching the automation configuration.
+</Note>

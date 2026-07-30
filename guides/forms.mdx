@@ -1,0 +1,219 @@
+---
+title: "Design Yida Form Pages with 19 Field Types"
+sidebarTitle: "Forms"
+description: "Create, update, and configure Yida form pages with OpenYida. Supports 19 field types including sub-tables, employee pickers, and cross-form associations."
+---
+
+Yida form pages are the primary data-collection layer of any application. Each form stores its submissions as structured records that workflows, reports, and custom pages can read and write. OpenYida lets you define complete form schemas in JSON — including field types, validation rules, and layout containers — so your AI assistant can scaffold an entire data model in a single turn.
+
+## Create a form
+
+Run `openyida create-form create` to add a new form page to an existing app. The command returns a `formUuid` (e.g. `FORM-XXXXXXXXXXXXXXXX`) that identifies the form in all subsequent operations.
+
+```bash
+openyida create-form create APP_PBXXXXXXXXXX \
+  --name "Leave Request" \
+  --locale en_US
+```
+
+You can also supply a fields JSON file at creation time to define the schema immediately:
+
+```bash
+openyida create-form create APP_PBXXXXXXXXXX \
+  "Employee Onboarding" \
+  .cache/openyida/hr/onboarding-fields.json
+```
+
+## Supported field types
+
+OpenYida supports all 19 business field types available in the Yida designer, plus three layout components for organizing the form canvas.
+
+### Business field types
+
+| Type | Description |
+|------|-------------|
+| `TextField` | Single-line text input |
+| `TextareaField` | Multi-line text area |
+| `RadioField` | Single-choice radio buttons |
+| `SelectField` | Single-choice dropdown |
+| `CheckboxField` | Multi-choice checkboxes |
+| `MultiSelectField` | Multi-choice dropdown |
+| `NumberField` | Numeric input with optional precision |
+| `RateField` | Star rating (1–5) |
+| `DateField` | Date or datetime picker (stores as millisecond timestamp) |
+| `CascadeDateField` | Date range picker with start and end (stores as millisecond timestamps) |
+| `EmployeeField` | DingTalk employee selector (single or multi) |
+| `DepartmentSelectField` | DingTalk department selector |
+| `CountrySelectField` | Country / region dropdown |
+| `AddressField` | Structured address input (province, city, district, detail) |
+| `AttachmentField` | File upload |
+| `ImageField` | Image upload |
+| `TableField` | Sub-table for repeating row data |
+| `AssociationFormField` | Cross-form association (links to records in another form) |
+| `SerialNumberField` | Auto-incrementing serial number |
+
+### Layout components
+
+| Type | Description |
+|------|-------------|
+| `Divider` | Horizontal rule used as a section title |
+| `ColumnContainer` | Multi-column layout grid |
+| `GroupContainer` | Named grouping container |
+
+<Note>
+  Prefer `Divider` for visual section separators and `ColumnContainer` (which maps to `ColumnsLayout` + `Column` internally) for side-by-side field arrangements. Use `GroupContainer` only when you need a semantically distinct grouping container.
+</Note>
+
+## Add fields to a form
+
+After creating a form, use `openyida create-form update` to add or replace its field set. Pass the field definitions as a JSON file or inline JSON string.
+
+```bash
+openyida create-form update APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  .cache/openyida/hr/leave-fields.json
+```
+
+A typical field definition file looks like this:
+
+```json
+[
+  {
+    "componentName": "TextField",
+    "props": {
+      "label": "Employee Name",
+      "required": true,
+      "placeholder": "Enter full name"
+    }
+  },
+  {
+    "componentName": "SelectField",
+    "props": {
+      "label": "Leave Type",
+      "required": true,
+      "options": [
+        { "label": "Annual Leave", "value": "annual" },
+        { "label": "Sick Leave",   "value": "sick"   },
+        { "label": "Personal Leave","value": "personal" }
+      ]
+    }
+  },
+  {
+    "componentName": "CascadeDateField",
+    "props": {
+      "label": "Leave Period",
+      "required": true
+    }
+  },
+  {
+    "componentName": "TextareaField",
+    "props": {
+      "label": "Reason",
+      "placeholder": "Please describe the reason for your leave request"
+    }
+  }
+]
+```
+
+<Note>
+  `DateField` and `CascadeDateField` values must be submitted as **13-digit millisecond timestamps** (e.g. `1719705600000`). Do not submit `YYYY-MM-DD` date strings — Yida will reject them.
+</Note>
+
+## Patch a single field
+
+When you only need to change one field — for example, to add a new option to a dropdown or adjust a label — use `openyida create-form patch` instead of rewriting the entire schema:
+
+```bash
+openyida create-form patch APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  .cache/openyida/hr/leave-patch.json
+```
+
+The patch file uses the same field structure but only needs to include the fields and properties you want to change. OpenYida resolves fields by label, so you do not need the internal `fieldId` to patch a field.
+
+You can also add options to a `SelectField` or `RadioField` directly:
+
+```bash
+openyida create-form add-option APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  "Leave Type" "Parental Leave" "Bereavement Leave"
+```
+
+## Field aliases
+
+By default, Yida assigns each field an auto-generated ID such as `textField_kxyz123`. Field aliases let you assign a human-readable shorthand so your page code and formulas can reference `this.$('employeeName')` instead of `this.$('textField_kxyz123')`.
+
+Define aliases inside your field definition:
+
+```json
+{
+  "componentName": "TextField",
+  "props": {
+    "label": "Phone Number",
+    "alias": "phone"
+  }
+}
+```
+
+Once published, you can use `this.$('phone')` in page scripts, and pass `--resolve-aliases` to `openyida data` commands so alias names are accepted in JSON inputs instead of raw field IDs.
+
+## Validation rules
+
+OpenYida supports four built-in validation types plus arbitrary regular expressions. Use `openyida add-validation` to attach a rule to any text field:
+
+```bash
+# Phone number validation
+openyida add-validation APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  --field "Phone Number" \
+  --type phone \
+  --message "Please enter a valid phone number"
+
+# Email validation
+openyida add-validation APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  --field "Work Email" \
+  --type email \
+  --message "Please enter a valid email address"
+
+# Chinese national ID card
+openyida add-validation APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  --field "ID Number" \
+  --type idCard \
+  --message "Please enter a valid ID card number"
+
+# Custom regex
+openyida add-validation APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  --field "Order Code" \
+  --type regex \
+  --pattern "^ORD-[0-9]{6}$" \
+  --message "Order code must be in the format ORD-000000"
+```
+
+You can also supply a full validation rules file using `openyida create-form validation`:
+
+```bash
+openyida create-form validation APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  .cache/openyida/hr/leave-validations.json
+```
+
+## Get form schema
+
+To inspect an existing form's structure — including all field IDs, labels, and component configuration — run:
+
+```bash
+# Full schema output
+openyida get-schema APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX
+
+# Compact summary
+openyida get-schema APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX --compact
+
+# JSON map of field labels to field IDs (useful for page development)
+openyida get-schema APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX --field-map-json
+
+# Resolve specific fields by name
+openyida get-schema APP_PBXXXXXXXXXX FORM-XXXXXXXXXXXXXXXX \
+  --resolve-fields "Employee Name,Leave Type,Leave Period"
+
+# Retrieve schemas for all forms in an app at once
+openyida get-schema APP_PBXXXXXXXXXX --all --output-dir .cache/schemas
+```
+
+<Tip>
+  Run `get-schema --field-map-json` once per form and save the output to `.cache/<project>-schema.json`. Reference that file when writing custom page code so you always use accurate field IDs and never have to re-fetch the schema mid-session.
+</Tip>

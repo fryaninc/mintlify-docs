@@ -1,0 +1,124 @@
+---
+title: "openyida batch — Run Multiple Commands from a File"
+sidebarTitle: "batch"
+description: "openyida batch executes a list of OpenYida commands from a JSON or text file, or from an inline string. Use for scripted app setup or automation."
+---
+
+The `batch` command lets you script a sequence of OpenYida operations and run them all in one go. Instead of invoking each command manually, you write a list of command strings into a JSON file (or pass them inline), and `batch` executes them in order. This is the primary tool for scaffolding standard app structures, provisioning applications in CI/CD pipelines, and replaying a known good build sequence without human interaction.
+
+## Usage
+
+### Run from a file
+
+```bash
+openyida batch --file commands.json
+```
+
+### Run from an inline string
+
+```bash
+openyida batch --inline '["create-app --name Test", "create-form create --app APP_xxx --name Form1"]'
+```
+
+### Stop on first failure
+
+```bash
+openyida batch --file commands.json --stop-on-error
+```
+
+### Preview without executing
+
+```bash
+openyida batch --file commands.json --dry-run
+```
+
+### Machine-readable output
+
+```bash
+openyida batch --file commands.json --json
+```
+
+## Flags
+
+| Flag | Description |
+|------|-------------|
+| `--file <path>` | Path to a JSON file containing an array of command strings. |
+| `--inline <json>` | A JSON array of command strings passed directly on the command line. |
+| `--stop-on-error` | Halt the batch immediately if any command exits with a non-zero status. By default, `batch` continues and reports all failures at the end. |
+| `--dry-run` | Print each command that would be executed without actually running any of them. Use this to review a batch file before committing to a run. |
+| `--json` | Output a machine-readable JSON summary of results including per-command exit codes and output. |
+
+## File Format
+
+The batch file is a plain JSON array. Each element is a string containing the full CLI arguments you would type after `openyida`. You do not repeat the `openyida` prefix inside each string.
+
+```json
+[
+  "create-app --name MyApp --description 'Test app'",
+  "create-form create --app APP_xxx --name ContactForm",
+  "create-form update --app APP_xxx --formUuid FORM_xxx --fields '[{...}]'"
+]
+```
+
+<Note>
+Each command string is parsed as a shell argument list, so use single quotes inside the JSON string for values that contain spaces. You can also store complex JSON payloads in `.cache/openyida/` files and reference them by path, keeping the batch file itself readable.
+</Note>
+
+## Example: Scaffold a CRM Application
+
+The following `commands.json` creates a complete three-form CRM application from scratch:
+
+```json
+[
+  "create-app --name CRM --description 'Customer relationship management'",
+  "create-form create --app APP_xxx --name Customer --fields-file .cache/openyida/forms/customer-fields.json",
+  "create-form create --app APP_xxx --name Contact --fields-file .cache/openyida/forms/contact-fields.json",
+  "create-form create --app APP_xxx --name Opportunity --fields-file .cache/openyida/forms/opportunity-fields.json",
+  "create-page APP_xxx 'Sales Dashboard' --mode dashboard",
+  "save-share-config APP_xxx --public"
+]
+```
+
+Run it:
+
+```bash
+openyida batch --file commands.json --stop-on-error
+```
+
+Output:
+
+```
+  [1/6]  create-app              ✔  APP_abc123 created
+  [2/6]  create-form create      ✔  FORM_customer created
+  [3/6]  create-form create      ✔  FORM_contact created
+  [4/6]  create-form create      ✔  FORM_opportunity created
+  [5/6]  create-page             ✔  PAGE_dashboard created
+  [6/6]  save-share-config       ✔  Public access enabled
+
+  6/6 commands succeeded.
+```
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="App scaffolding" icon="layer-group">
+    Define your standard app structure — forms, pages, permissions — in a versioned `commands.json` and replay it to bootstrap new projects consistently.
+  </Card>
+  <Card title="CI/CD provisioning" icon="gears">
+    Add a `batch` step to your pipeline to provision or update a Yida application automatically on every merge to main. Combine with `OPENYIDA_ACCESS_TOKEN` for headless auth.
+  </Card>
+  <Card title="Environment promotion" icon="arrow-right">
+    Maintain separate batch files for staging and production environments. Swap `--corp-id` or `--env` flags at the top of each file to target the correct org.
+  </Card>
+  <Card title="Bulk data setup" icon="database">
+    Chain `data create form` commands to seed a freshly created app with test records as part of a demo or QA environment setup.
+  </Card>
+</CardGroup>
+
+<Tip>
+Use `--dry-run` to validate a batch file before your first real run. It prints every command in execution order so you can catch wrong app IDs or missing files without making any changes to Yida:
+
+```bash
+openyida batch --file commands.json --dry-run
+```
+</Tip>

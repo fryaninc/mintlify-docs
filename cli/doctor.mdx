@@ -1,0 +1,92 @@
+---
+title: "openyida doctor — Diagnose and Fix Your Environment"
+sidebarTitle: "doctor"
+description: "openyida doctor checks Node.js version, auth status, connectivity, and CLI integrity. Use --fix to auto-repair common issues."
+---
+
+The `doctor` command runs a suite of environment diagnostics to make sure everything OpenYida needs is correctly configured before you start building. It checks your Node.js version, authentication state, connectivity to the Yida API, and whether your CLI installation is intact. When it finds a problem, it tells you exactly what is wrong and, when possible, how to fix it. Run `doctor` any time you install OpenYida for the first time, upgrade to a new version, or see unexpected errors during a build session.
+
+## Commands
+
+### `openyida doctor`
+
+Runs all diagnostic checks and prints a pass/fail report. Each check is labeled with a status icon so you can spot failures immediately.
+
+```bash
+openyida doctor
+```
+
+### `openyida doctor --fix`
+
+Runs all checks and automatically repairs any issue that OpenYida knows how to fix — for example, refreshing an expired token, resetting a corrupted cache directory, or removing stale lock files. Issues that require manual action are reported with clear instructions.
+
+```bash
+openyida doctor --fix
+```
+
+## What `doctor` Checks
+
+| Check | Description | Pass condition |
+|-------|-------------|----------------|
+| **Node.js version** | Verifies the active Node.js runtime meets the minimum requirement. | Node.js ≥ 18 |
+| **Authenticated session** | Confirms a valid access token exists for the active environment. | Token present and not expired (or refreshable) |
+| **Yida API connectivity** | Makes a lightweight probe request to the Yida API base URL. | HTTP 200 within 5 seconds |
+| **CLI version** | Checks whether a newer version of `openyida` is available on npm. | Current or one patch behind |
+| **Project cache directory** | Verifies `.cache/openyida/` exists and is writable. | Directory present and writable |
+| **Command manifest** | Confirms the internal command manifest has not been corrupted. | Manifest loads without errors |
+
+## Example Output
+
+Running `openyida doctor` on a healthy setup produces output similar to this:
+
+```
+openyida doctor
+
+  ✔  Node.js version    v20.11.0  (required: >=18)
+  ✔  Auth session       Authenticated as 九神 · ding1234abcd5678
+  ✔  Yida API           https://www.aliwork.com  →  200 OK  (312ms)
+  ✔  CLI version        2026.7.29-beta.3  (latest)
+  ✔  Cache directory    .cache/openyida/  (writable)
+  ✔  Command manifest   127 commands registered
+
+  All checks passed. Your environment is ready.
+```
+
+When an issue is detected, the output highlights the failing check:
+
+```
+openyida doctor
+
+  ✔  Node.js version    v20.11.0  (required: >=18)
+  ✗  Auth session       Token expired — run `openyida auth refresh` or `openyida login`
+  ✔  Yida API           https://www.aliwork.com  →  200 OK  (289ms)
+  ✔  CLI version        2026.7.29-beta.3  (latest)
+  ✔  Cache directory    .cache/openyida/  (writable)
+  ✔  Command manifest   127 commands registered
+
+  1 issue found. Run `openyida doctor --fix` to attempt auto-repair.
+```
+
+Running `openyida doctor --fix` on the same environment:
+
+```
+openyida doctor --fix
+
+  ✔  Node.js version    v20.11.0  (required: >=18)
+  ↻  Auth session       Token expired — refreshing...
+  ✔  Auth session       Token refreshed successfully
+  ✔  Yida API           https://www.aliwork.com  →  200 OK  (301ms)
+  ✔  CLI version        2026.7.29-beta.3  (latest)
+  ✔  Cache directory    .cache/openyida/  (writable)
+  ✔  Command manifest   127 commands registered
+
+  All issues resolved. Your environment is ready.
+```
+
+<Tip>
+Run `openyida doctor` immediately after upgrading OpenYida. A new version may require a cache format migration or an updated command manifest — `doctor` detects these conditions early and guides you through any required remediation steps. Pair `--fix` with the upgrade to resolve most issues in one step:
+
+```bash
+openyida update && openyida doctor --fix
+```
+</Tip>

@@ -1,0 +1,229 @@
+---
+title: "Build Custom React Pages for Yida with OpenYida"
+sidebarTitle: "Custom Pages"
+description: "Create interactive dashboards, portals, and landing pages using React JSX. OpenYida compiles and publishes your code directly to the Yida platform."
+---
+
+Custom pages extend your Yida application beyond standard form submission views. You can build dashboards that visualize data, portal shells that surface multiple entry points, and interactive landing pages — all using React JSX. OpenYida handles the compilation and publishing steps so your AI assistant can generate complete page code and ship it to the platform in a single workflow.
+
+## Two page modes
+
+Yida supports two custom page implementation chains. Choose the right one before you write any code.
+
+<Tabs>
+  <Tab title="Code Canvas (recommended)">
+    Code Canvas pages use the `.canvas.jsx` extension and run inside Yida's modern `YidaCodeCanvas` runtime. They are the default choice for most use cases.
+
+    **Best for:** Dashboards, data screens, portals, workbenches, landing pages, AI-generated pages.
+
+    **Key constraints:**
+    - React 16 only — no Hooks (`useState`, `useEffect`, etc.)
+    - State managed via `_customState` + `setCustomState()`
+    - All functions must be exported with `export function`
+    - Inline styles only (no external CSS or CSS-in-JS)
+    - Input fields must use `defaultValue`, not `value`
+
+    **Publish command:** `openyida publish mypage.canvas.jsx APP_XXX FORM_XXX`
+  </Tab>
+  <Tab title="Legacy JSX">
+    Legacy pages use the `.oyd.jsx` extension and run inside the `Jsx` component chain. Use this mode only when your page must deeply couple with a form instance.
+
+    **Best for:** Pages that need `this.$(fieldId)` form bindings, `this.dataSourceMap`, `this.utils.yida.*` instance methods, or direct form submission triggers.
+
+    **Key constraints:**
+    - Uses `renderJsx()` rendering entry point
+    - Lint with `openyida check-page` before publishing
+    - Compile with `openyida compile` then `openyida publish`
+
+    **Publish command:** `openyida publish mypage.oyd.jsx APP_XXX FORM_XXX`
+  </Tab>
+</Tabs>
+
+<Warning>
+  React Hooks — including `useState`, `useEffect`, `useRef`, `useContext`, and all custom hooks — are **not supported** in Code Canvas pages. The Yida runtime runs React 16 without the hooks bridge. Use `_customState` and `setCustomState()` for all stateful logic.
+</Warning>
+
+## Generate from templates
+
+`openyida generate-page` scaffolds a production-ready Code Canvas page from a curated built-in template. Pass a `page-spec.json` file to inject your business context into the template.
+
+```bash
+openyida generate-page dashboard-overview \
+  --theme-profile yida-app-theme \
+  --theme-scope page \
+  --spec .cache/openyida/myapp/page-spec.json \
+  --output pages/src/dashboard.canvas.jsx \
+  --compile
+```
+
+### Available templates
+
+<CardGroup cols={3}>
+  <Card title="official-homepage" icon="house">
+    Brand sites, law firm pages, product homepages
+  </Card>
+  <Card title="data-screen" icon="display">
+    Full-screen immersive monitoring and KPI screens
+  </Card>
+  <Card title="dashboard-overview" icon="chart-bar">
+    Business dashboards with charts and metrics
+  </Card>
+  <Card title="workbench-home" icon="briefcase">
+    Task entry workbench with to-do items and shortcuts
+  </Card>
+  <Card title="business-list" icon="list">
+    Searchable list management pages
+  </Card>
+  <Card title="detail-profile" icon="user">
+    Single-object detail and profile views
+  </Card>
+  <Card title="split-pane-detail" icon="table-columns">
+    Left-list / right-detail processing consoles
+  </Card>
+  <Card title="portal-shell-home" icon="layer-group">
+    In-page portal shells with nested navigation
+  </Card>
+  <Card title="todo-mvc" icon="check-square">
+    Full interaction smoke test: events, state, filtering, persistence
+  </Card>
+</CardGroup>
+
+The `--theme-profile yida-app-theme` flag applies the standard Yida application theme — compact business density and a layered border-radius system. Add `--theme-scope app` if you also want the application shell to adopt the same theme tokens.
+
+## Create a blank page
+
+When you need a page placeholder before writing any code, create it with:
+
+```bash
+openyida create-page APP_PBXXXXXXXXXX "Sales Dashboard" --mode dashboard
+```
+
+This registers a new `display` page in the app and returns a `formUuid`. You can then write your JSX source, compile it, and publish to that `formUuid`.
+
+## Write Code Canvas page code
+
+The following example shows the core patterns for a Code Canvas page: custom state, exported functions, and inline styles.
+
+```jsx
+// pages/src/sales-dashboard.canvas.jsx
+
+export function getInitialState() {
+  return {
+    filter: 'all',
+    records: []
+  };
+}
+
+export function onFilterChange(e, { self }) {
+  self.setCustomState({ filter: e.target.value });
+}
+
+export function onLoad({ self, utils }) {
+  utils.yida.searchFormDatas({
+    appType: 'APP_PBXXXXXXXXXX',
+    formUuid: 'FORM-XXXXXXXXXXXXXXXX',
+    currentPage: 1,
+    pageSize: 20,
+    searchFieldJson: {}
+  }).then(res => {
+    self.setCustomState({ records: res.data || [] });
+  });
+}
+
+export function render({ self }) {
+  const { filter, records } = self._customState;
+
+  return (
+    <div style={{ padding: '24px', background: '#f5f7fa', minHeight: '100vh' }}>
+      <h2 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '16px' }}>
+        Sales Dashboard
+      </h2>
+      <select defaultValue={filter} onChange={self.onFilterChange}
+        style={{ marginBottom: '16px', padding: '4px 8px' }}>
+        <option value="all">All</option>
+        <option value="open">Open</option>
+        <option value="closed">Closed</option>
+      </select>
+      <ul style={{ listStyle: 'none', padding: 0 }}>
+        {records.map(r => (
+          <li key={r.formInstId}
+            style={{ background: '#fff', padding: '12px 16px', marginBottom: '8px', borderRadius: '6px' }}>
+            {r.formData.textField_name || r.formInstId}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+```
+
+**Key rules to remember:**
+- Every interactive handler and lifecycle hook must be `export function`
+- Access current state with `self._customState` and update it with `self.setCustomState({ ... })`
+- All styles must be inline objects — no CSS class names or external stylesheets
+- Input elements must use `defaultValue` instead of `value`
+
+## Lint your page
+
+Before publishing, run the linter to catch Yida runtime rule violations — including hook usage, non-exported functions, and unsupported syntax:
+
+```bash
+openyida check-page pages/src/sales-dashboard.canvas.jsx
+```
+
+Add `--compat` to also check legacy compatibility rules:
+
+```bash
+openyida check-page pages/src/sales-dashboard.canvas.jsx --compat
+```
+
+Fix all reported issues before proceeding. A page that fails the lint check will not publish correctly.
+
+## Compile and publish
+
+Compile and publish your page to Yida with a single command:
+
+```bash
+openyida publish pages/src/sales-dashboard.canvas.jsx \
+  APP_PBXXXXXXXXXX \
+  FORM-XXXXXXXXXXXXXXXX
+```
+
+On success the CLI prints the live URL of the published page. Pass `--health-check` to verify the page loads after publishing:
+
+```bash
+openyida publish pages/src/sales-dashboard.canvas.jsx \
+  APP_PBXXXXXXXXXX \
+  FORM-XXXXXXXXXXXXXXXX \
+  --health-check
+```
+
+To explicitly force the Canvas compile path (useful when the file extension is ambiguous):
+
+```bash
+openyida publish pages/src/sales-dashboard.canvas.jsx \
+  APP_PBXXXXXXXXXX \
+  FORM-XXXXXXXXXXXXXXXX \
+  --canvas
+```
+
+<Note>
+  `openyida publish` preserves any existing data sources configured on the page. Before saving the new compiled schema, it reads the current page schema and merges the page-level `dataSource` entries so manually configured data sources are not deleted on republish.
+</Note>
+
+## Yida runtime APIs
+
+Inside a Code Canvas page, you have access to the following Yida runtime APIs through the `utils.yida` namespace:
+
+| API | Description |
+|-----|-------------|
+| `utils.yida.saveFormData({ appType, formUuid, formData })` | Create a new form record |
+| `utils.yida.searchFormDatas({ appType, formUuid, ... })` | Query form records with filters |
+| `utils.yida.getFormData({ appType, formUuid, formInstId })` | Fetch a single record by ID |
+| `utils.yida.updateFormData({ appType, formUuid, formInstId, formData })` | Update an existing record |
+| `utils.toast({ type, message })` | Show a toast notification (`success`, `error`, `warning`) |
+| `utils.dialog({ title, content, onOk })` | Open a confirmation dialog |
+| `utils.openPage({ pageId, params })` | Navigate to another page within the app |
+| `utils.router.push(path)` | Push a route into the app router |
+
+These APIs are available synchronously via the `utils` argument passed to every exported function. Use them to build fully interactive pages that read from and write to any form in your application without leaving the Yida platform.

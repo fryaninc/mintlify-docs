@@ -1,0 +1,158 @@
+---
+title: "openyida mcp and a2a — AI Agent Integration Commands"
+sidebarTitle: "mcp / a2a"
+description: "openyida mcp starts an MCP server for Claude Code and Cursor. openyida a2a serve starts an A2A adapter for multi-agent pipelines. openyida bridge starts a web bridge."
+---
+
+OpenYida exposes three integration surfaces that let AI tools and agent frameworks drive Yida application development programmatically. The MCP server is the standard entry point for Claude Code and Cursor. The A2A adapter connects OpenYida into multi-agent pipelines that follow the Agent-to-Agent protocol. The web bridge provides a browser-accessible handoff channel used by agent environments like Codex, QoderWork, and Wukong. You choose the surface that matches your toolchain — all three can run simultaneously.
+
+<Info>
+**Which protocol should you use?**
+
+| AI tool / framework | Recommended protocol |
+|---------------------|----------------------|
+| Claude Code, Cursor, VS Code | **MCP** (`openyida mcp`) |
+| DingTalk Wukong | **Wukong skill package** (upload `openyida-skills.zip`) |
+| Custom multi-agent pipelines | **A2A** (`openyida a2a serve`) |
+| Codex, QoderWork, Qoder | **Web bridge** (`openyida bridge start`) |
+</Info>
+
+---
+
+## MCP Server
+
+The MCP server exposes OpenYida's full command set to any AI tool that supports the Model Context Protocol. Once configured, your AI assistant can call OpenYida commands directly as tool calls without you typing them manually.
+
+### `openyida mcp`
+
+Starts the MCP server in stdio mode (the default). Configure this as the `command` value in your AI tool's MCP config file.
+
+```bash
+openyida mcp
+```
+
+**Claude Code configuration** (`~/.claude/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "openyida": {
+      "command": "openyida",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+**Cursor configuration** (`~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "openyida": {
+      "command": "openyida",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+After saving the config, restart your AI tool. The OpenYida tools will appear in the tool selector.
+
+### `openyida agent-capabilities`
+
+Returns a machine-readable JSON snapshot designed for AI agent bootstrapping. It includes the OpenYida version, current authentication state, active workspace paths, and a digest of the command manifest. Use this as the first call when an agent initializes — it tells the agent everything it needs to know before issuing any build commands.
+
+```bash
+# Compact summary (recommended for agent startup)
+openyida agent-capabilities --summary-json
+
+# Full diagnostic snapshot
+openyida agent-capabilities --json
+```
+
+**Example compact output:**
+
+```json
+{
+  "version": "2026.7.29-beta.3",
+  "authenticated": true,
+  "corpId": "ding1234abcd5678",
+  "workdir": "/home/user/projects/my-yida-app",
+  "workdir_exists": true,
+  "manifestDigest": "sha256:a3f2..."
+}
+```
+
+### `openyida commands --json`
+
+Returns the full command manifest with side-effect metadata for every registered command. Agents use this to discover available commands, understand required arguments, and check whether a command creates, reads, updates, or deletes Yida resources before deciding to call it.
+
+```bash
+openyida commands --json
+```
+
+---
+
+## A2A Adapter
+
+The A2A adapter exposes OpenYida as a read-only agent node inside multi-agent pipelines that implement the Agent-to-Agent (A2A) protocol. Other agents in your pipeline can query OpenYida's capabilities and request read operations through a standardized interface.
+
+### `openyida a2a serve`
+
+Starts the local A2A adapter. By default it listens on `localhost` and exposes a read-only subset of OpenYida's capabilities suitable for safe inter-agent delegation.
+
+```bash
+openyida a2a serve
+```
+
+### `openyida a2a agent-card`
+
+Prints the A2A Agent Card JSON that describes OpenYida's identity, capabilities, and endpoint to other agents in the pipeline. Share this output when registering OpenYida as a node in an A2A-compatible orchestration system.
+
+```bash
+openyida a2a agent-card
+```
+
+**Example output:**
+
+```json
+{
+  "name": "openyida",
+  "version": "2026.7.29-beta.3",
+  "description": "AI-native CLI for building DingTalk Yida low-code applications",
+  "capabilities": ["app:read", "form:read", "schema:read", "data:read"],
+  "endpoint": "http://localhost:41736/a2a",
+  "protocol": "a2a/1.0"
+}
+```
+
+---
+
+## Web Bridge
+
+The web bridge launches a local HTTP service that agent environments use for browser-based handoff. When OpenYida successfully creates or publishes a Yida resource, it can open the result directly in an in-app browser — for example, showing you the published custom page or the newly created form in Yida's designer. The bridge is the channel that makes this handoff work in tools like Codex, QoderWork, and Wukong.
+
+### `openyida bridge start`
+
+Launches the web bridge server on port `6736` by default.
+
+```bash
+openyida bridge start
+```
+
+**Options:**
+
+```bash
+openyida bridge start --port 6736
+openyida bridge start --token <pair-token>
+openyida bridge start --origin https://demo.aliwork.com
+openyida bridge start --open    # Open the bridge dashboard in your browser
+```
+
+| Flag | Description |
+|------|-------------|
+| `--port <number>` | Port to listen on (default: `6736`). |
+| `--token <pair-token>` | Pairing token for authenticated bridge sessions. |
+| `--origin <url>` | Allowed origin for cross-origin requests from the agent environment. |
+| `--open` / `--no-open` | Whether to open the bridge dashboard in the browser on startup. |
